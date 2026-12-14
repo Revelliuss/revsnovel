@@ -1,0 +1,10 @@
+======================================================================
+   REVS NOVEL STUDIO v0.5 MASTER EDITION - KULLANIM KILAVUZU
+======================================================================
+
+1. GEMINI 3.8 FLASH & APISIZ AKILLI CEVIRI (v0.5)
+   - Ayarlar -> Yapay Zeka Ceviri & API altinda varsayilan model artik
+     "gemini-3.8-flash" olarak ayarlanmistir ve otomatik model kesfi yapar.
+   - API anahtari girmeseniz bile "Cevir ve [TR] Olarak Kaydet" butonuna
+     bastiginizda bolum basligi ve tum paragraflar Turkceye cevrilip
+     "[TR]" versiyonu olarak kaydedilir.

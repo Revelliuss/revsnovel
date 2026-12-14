@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Outer Glow -->
+    <filter id="purpleGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <!-- Letter Neon Glow Filter -->
+    <filter id="letterNeonGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Letter Gradient Fill matching reference -->
+    <linearGradient id="neonPurpleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E9D5FF" />
+      <stop offset="25%" stop-color="#C084FC" />
+      <stop offset="70%" stop-color="#A855F7" />
+      <stop offset="100%" stop-color="#7E22CE" />
+    </linearGradient>
+
+    <!-- Card Background Radial Gradient -->
+    <radialGradient id="bgRadial" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#1B1429" />
+      <stop offset="60%" stop-color="#0E0B16" />
+      <stop offset="100%" stop-color="#07050B" />
+    </radialGradient>
+
+    <!-- Border Glow Gradient -->
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="50%" stop-color="#9333EA" />
+      <stop offset="100%" stop-color="#6B21A8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Neon Halo behind squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="105" ry="105" fill="none" stroke="#9333EA" stroke-width="18" opacity="0.45" filter="url(#purpleGlow)" />
+
+  <!-- Main Squircle Base -->
+  <rect x="24" y="24" width="464" height="464" rx="105" ry="105" fill="url(#bgRadial)" stroke="url(#borderGrad)" stroke-width="10" />
+
+  <!-- Inner Soft Center Glow -->
+  <circle cx="256" cy="256" r="160" fill="#9333EA" opacity="0.12" filter="url(#purpleGlow)" />
+
+  <!-- Stylized Monogram Letter 'E' with futuristic cuts matching 'R' -->
+  <g filter="url(#letterNeonGlow)">
+    <!-- Main E Glyph Structure -->
+    <path d="M 160 145
+             A 25 25 0 0 1 185 120
+             L 330 120
+             A 20 20 0 0 1 350 140
+             L 350 170
+             A 20 20 0 0 1 330 190
+             L 225 190
+             L 225 230
+             L 305 230
+             A 18 18 0 0 1 323 248
+             L 323 268
+             A 18 18 0 0 1 305 286
+             L 225 286
+             L 225 322
+             L 330 322
+             A 20 20 0 0 1 350 342
+             L 350 372
+             A 20 20 0 0 1 330 392
+             L 185 392
+             A 25 25 0 0 1 160 367
+             Z"
+          fill="url(#neonPurpleGrad)"
+          stroke="#E9D5FF"
+          stroke-width="3"
+          stroke-linejoin="round" />
+
+    <!-- Characteristic Futuristic Tech Cutout Accent (similar to the curve cut in the reference 'R') -->
+    <path d="M 160 250
+             C 178 250, 192 236, 192 218"
+          fill="none"
+          stroke="#07050B"
+          stroke-width="9"
+          stroke-linecap="round" />
+  </g>
+</svg>

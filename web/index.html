@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="purple" data-bg-style="aurora">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Revs Novel Studio v0.9</title>
+  <link rel="icon" type="image/png" href="app_icon.png?v=3" />
+  <script>
+    (function () {
+      try {
+        if (!window.__REVS_BOOT__) {
+          var th = localStorage.getItem('revs_theme');
+          var bs = localStorage.getItem('revs_bg_style');
+          if (th) document.documentElement.setAttribute('data-theme', th);
+          if (bs) document.documentElement.setAttribute('data-bg-style', bs);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-root-ready" style="display:none;"></div>
+
+  <!-- 8 Yönlü Çerçevesiz Pencere Boyutlandırma Tutamaçları -->
+  <div class="win-resize-handle handle-n no-drag" data-dir="n"></div>
+  <div class="win-resize-handle handle-s no-drag" data-dir="s"></div>
+  <div class="win-resize-handle handle-e no-drag" data-dir="e"></div>
+  <div class="win-resize-handle handle-w no-drag" data-dir="w"></div>
+  <div class="win-resize-handle handle-ne no-drag" data-dir="ne"></div>
+  <div class="win-resize-handle handle-nw no-drag" data-dir="nw"></div>
+  <div class="win-resize-handle handle-se no-drag" data-dir="se"></div>
+  <div class="win-resize-handle handle-sw no-drag" data-dir="sw"></div>
+
+  <!-- Özel Başlık Çubuğu (Sabitleme Tuşu Kaldırıldı, Yeni 'E' İkonlu) -->
+  <header class="custom-titlebar pywebview-drag-region" id="custom-titlebar">
+    <div class="custom-titlebar-left pywebview-drag-region">
+      <img src="app_icon.png?v=3" alt="Icon" class="custom-titlebar-icon" />
+      <span class="custom-titlebar-title">REVS NOVEL STUDIO <small>v0.9</small></span>
+    </div>
+
+    <div class="custom-titlebar-center pywebview-drag-region">
+      <div class="header-reading-pill no-drag hidden" id="header-active-reading-pill" title="Okuyucuya Git">
+        <span class="pulse-dot"></span>
+        <span id="header-reading-text"></span>
+      </div>
+    </div>
+
+    <div class="window-controls no-drag">
+      <button class="win-btn win-btn-min" id="btn-win-min" title="Küçült">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect y="5" width="12" height="2" fill="currentColor"/></svg>
+      </button>
+      <button class="win-btn win-btn-max" id="btn-win-max" title="Tam Ekran">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" rx="1"/></svg>
+      </button>
+      <button class="win-btn win-btn-close" id="btn-win-close" title="Kapat">
+        <svg width="11" height="11" viewBox="0 0 12 12"><path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Sol Kenar Çubuğu -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="brand">
+        <img src="app_icon.png?v=3" alt="Logo" class="brand-logo" />
+        <div class="brand-text">
+          <h1>REVS STUDIO</h1>
+          <span>NOVEL EDITION</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-item active" data-tab="tab-kutuphane" id="nav-btn-kutuphane">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Kütüphanem</span>
+          <span class="badge" id="badge-lib-count">4</span>
+        </div>
+
+        <div class="nav-item" data-tab="tab-indirici" id="nav-btn-indirici">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Novel İndir</span>
+        </div>
+
+        <div class="nav-item" data-tab="tab-okuyucu" id="nav-btn-okuyucu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Okuyucu</span>
+        </div>
+
+        <div class="nav-item" data-tab="tab-kuyruk" id="nav-btn-kuyruk">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>İndirme Kuyruğu</span>
+          <span class="badge hidden" id="badge-queue-count">0</span>
+        </div>
+
+        <div class="nav-item" data-tab="tab-yerimleri" id="nav-btn-yerimleri">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Yer İmleri</span>
+        </div>
+
+        <div class="nav-item" data-tab="tab-araclar" id="nav-btn-araclar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Araçlar</span>
+        </div>
+      </nav>
+
+      <div class="sidebar-continue-card" id="sidebar-continue-card">
+        <div class="scc-header">SON OKUNAN</div>
+        <div class="scc-title" id="scc-novel-title">Külleriyle Doğan Hükümdar</div>
+        <div class="scc-sub" id="scc-chapter-label">Bölüm 2 / 7 • %29</div>
+        <div class="scc-progress-bar">
+          <div class="scc-progress-fill" id="scc-progress-fill" style="width: 29%;"></div>
+        </div>
+        <button class="btn btn-primary btn-sm scc-btn" id="btn-sidebar-continue">Devam Et</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn-sidebar-action" id="btn-sidebar-open-lib-folder" title="Kütüphane Klasörünü Aç">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Klasör</span>
+        </button>
+        <button class="btn-sidebar-action" id="btn-sidebar-sync-drive" title="Tüm Kütüphaneyi ve Çevirileri Masaüstü Bağlı Drive'a Yedekle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Drive Yedek</span>
+        </button>
+        <button class="btn-sidebar-action btn-sidebar-gear" id="btn-sidebar-settings-gear" title="Ayarlar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Dinamik Arka Plan Ambiyans Katmanı -->
+    <div class="ambient-bg-layer" id="ambient-bg-layer">
+      <div class="ambient-custom-wallpaper" id="ambient-custom-wallpaper"></div>
+      <div class="ambient-aurora-layer"></div>
+      <div class="ambient-grid-layer"></div>
+      <div class="ambient-hologram-layer">
+        <svg class="hologram-svg" viewBox="0 0 800 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g class="holo-rings" transform="translate(560, 260)">
+            <circle cx="0" cy="0" r="195" stroke="currentColor" stroke-width="1.5" stroke-dasharray="14 8" opacity="0.4"/>
+            <circle cx="0" cy="0" r="160" stroke="currentColor" stroke-width="1" opacity="0.28"/>
+            <circle cx="0" cy="0" r="128" stroke="currentColor" stroke-width="2.2" stroke-dasharray="45 15 12 15" opacity="0.45"/>
+            <circle cx="0" cy="0" r="92" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 6" opacity="0.35"/>
+            <circle cx="0" cy="0" r="56" stroke="currentColor" stroke-width="1.6" opacity="0.5"/>
+            <circle cx="0" cy="0" r="20" fill="currentColor" opacity="0.25"/>
+          </g>
+          <path d="M 10 385 Q 150 285, 290 375 T 550 345 T 790 325" stroke="currentColor" stroke-width="2" opacity="0.35" fill="none"/>
+          <path d="M 10 410 Q 170 320, 320 395 T 590 365 T 795 355" stroke="currentColor" stroke-width="1.3" stroke-dasharray="8 6" opacity="0.25" fill="none"/>
+        </svg>
+      </div>
+    </div>
+
+    <main class="main-content">
+
+      <!-- ==================== 1. SEKME: KÜTÜPHANEM ==================== -->
+      <section id="tab-kutuphane" class="tab-pane active">
+        <div id="lib-grid-screen" class="subscreen active">
+          <div class="view-header header-split">
+            <h2>📚 Kütüphanem</h2>
+            <div class="header-actions">
+              <button class="btn btn-secondary" id="btn-open-custom-novel-modal">➕ Novel Ekle</button>
+              <button class="btn-icon" id="btn-refresh-lib" title="Yenile">🔄</button>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="category-pills" id="lib-category-pills">
+              <button class="filter-pill active" data-cat="all">Tümü (<span id="cnt-cat-all">4</span>)</button>
+              <button class="filter-pill" data-cat="Okunuyor">Okunuyor (<span id="cnt-cat-reading">3</span>)</button>
+              <button class="filter-pill" data-cat="Favoriler">Favoriler (<span id="cnt-cat-fav">3</span>)</button>
+              <button class="filter-pill" data-cat="Planlanan">Planlanan (<span id="cnt-cat-plan">1</span>)</button>
+              <button class="filter-pill" data-cat="Tamamlandı">Tamamlandı (<span id="cnt-cat-done">0</span>)</button>
+            </div>
+
+            <div class="toolbar-right">
+              <div class="search-box">
+                <span>🔍</span>
+                <input type="text" id="inp-lib-search" placeholder="Novel veya yazar ara..." />
+              </div>
+              <div class="view-toggle-group">
+                <button class="view-btn active" id="btn-view-grid">⊞ Kart</button>
+                <button class="view-btn" id="btn-view-list">☰ Liste</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="library-novels-container" class="novels-grid"></div>
+        </div>
+
+        <!-- NOVEL DETAY VE BÖLÜM LİSTESİ -->
+        <div id="lib-novel-detail-screen" class="subscreen">
+          <div class="detail-top-bar modern-cmd-bar">
+            <button class="btn btn-secondary btn-back-pill" id="btn-back-to-lib">
+              <span style="margin-right:4px;">←</span> Kütüphaneye Dön
+            </button>
+            <div class="cmd-bar-actions">
+              <!-- AI Çeviri Grubu -->
+              <div class="dropdown-group" id="dd-group-translate">
+                <button class="btn btn-primary btn-sm dropdown-trigger" type="button" id="btn-trigger-translate-dd">
+                  🌐 AI Çeviri <span class="dd-arrow">▾</span>
+                </button>
+                <div class="dropdown-menu-floating hidden" id="menu-translate-dd">
+                  <button class="dd-item" id="btn-detail-translate-tr">
+                    <span class="dd-icon">🇹🇷</span>
+                    <div class="dd-text">
+                      <strong>Tümünü Çevir ve [TR] Kaydet</strong>
+                      <small>Türkçe dil versiyonunu oluşturur</small>
+                    </div>
+                  </button>
+                  <button class="dd-item" id="btn-detail-translate-en">
+                    <span class="dd-icon">🇬🇧</span>
+                    <div class="dd-text">
+                      <strong>Tümünü Çevir ve [EN] Kaydet</strong>
+                      <small>İngilizce kaynak versiyonunu kaydeder</small>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Terim Sözlüğü -->
+              <button class="btn btn-secondary btn-sm" id="btn-detail-glossary" title="Özel isim ve kavram sözlüğü">
+                📘 Terim Sözlüğü
+              </button>
+
+              <!-- Diğer Seçenekler Grubu -->
+              <div class="dropdown-group" id="dd-group-more">
+                <button class="btn btn-secondary btn-sm dropdown-trigger" type="button" id="btn-trigger-more-dd" title="Diğer Seçenekler">
+                  ⚙️ İşlemler <span class="dd-arrow">▾</span>
+                </button>
+                <div class="dropdown-menu-floating dd-align-right hidden" id="menu-more-dd">
+                  <button class="dd-item" id="btn-detail-check-updates">
+                    <span class="dd-icon">🔄</span>
+                    <div class="dd-text"><strong>Güncellemeleri Denetle</strong></div>
+                  </button>
+                  <button class="dd-item" id="btn-detail-open-folder">
+                    <span class="dd-icon">📂</span>
+                    <div class="dd-text"><strong>Klasörü Aç</strong></div>
+                  </button>
+                  <div class="dd-divider"></div>
+                  <button class="dd-item dd-warning" id="btn-detail-delete-fallback-translations">
+                    <span class="dd-icon">⚡</span>
+                    <div class="dd-text"><strong>Sadece Fallback (Translate) Çevirileri Sil</strong><small style="display:block;font-size:11px;color:var(--text-muted);">Normal Gemini çevirilerine dokunmadan yalnız Translate'e düşmüş bölümleri temizler</small></div>
+                  </button>
+                  <button class="dd-item dd-warning" id="btn-detail-reset-translations">
+                    <span class="dd-icon">🧹</span>
+                    <div class="dd-text"><strong>Çevirileri Sıfırla</strong><small style="display:block;font-size:11px;color:var(--text-muted);">Çevrilen bölümleri siler, orijinal bölümleri korur</small></div>
+                  </button>
+                  <button class="dd-item dd-warning" id="btn-detail-reset-glossary">
+                    <span class="dd-icon">📘</span>
+                    <div class="dd-text"><strong>Terim Sözlüğünü Sıfırla</strong><small style="display:block;font-size:11px;color:var(--text-muted);">Bu novelin kavram hafızasını temizler</small></div>
+                  </button>
+                  <div class="dd-divider"></div>
+                  <button class="dd-item dd-danger" id="btn-detail-delete-novel">
+                    <span class="dd-icon">🗑️</span>
+                    <div class="dd-text"><strong>Noveli Sil</strong></div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card novel-hero-card">
+            <div class="novel-hero-cover" id="detail-novel-cover">
+              <img src="app_icon.png" alt="Kapak" class="brand-logo" />
+            </div>
+            <div class="novel-hero-info">
+              <div class="novel-hero-badges">
+                <span class="badge-accent" id="detail-novel-status">Devam Ediyor</span>
+                <span class="badge-muted" id="detail-novel-domain">revs-originals.local</span>
+                <span class="badge-success" id="detail-novel-ch-badge">7 Bölüm (5 İndirildi)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;margin:4px 0 2px 0;">
+                <h2 class="novel-hero-title" id="detail-novel-title" style="margin:0;">Novel Başlığı</h2>
+                <button class="btn btn-secondary btn-sm" id="btn-detail-rename-novel" title="Kitap İsmini ve Bilgilerini Düzenle">✏️ İsmi Düzenle</button>
+              </div>
+              <div class="novel-hero-author" id="detail-novel-author">✍️ Yazar Adı</div>
+              <p class="novel-hero-synopsis" id="detail-novel-synopsis">Novel özeti...</p>
+
+              <!-- Kayıtlı Dil Versiyonu Geçiş Çubuğu (Sadece Kayıtlı Versiyonları Gösterir, Çeviri Başlatmaz!) -->
+              <div class="saved-versions-row">
+                <span class="svr-label">📚 Kayıtlı Dil Versiyonları:</span>
+                <div class="svr-pills" id="detail-saved-langs-bar">
+                  <button class="svr-pill active" data-vlang="orig">📄 Orijinal</button>
+                </div>
+              </div>
+
+              <div class="novel-hero-progress-wrap">
+                <div class="nhp-labels">
+                  <span id="detail-progress-text">İlerleme: 2 / 7 Bölüm (%29)</span>
+                  <span id="detail-last-read-label">Son Okunan: Bölüm 2</span>
+                </div>
+                <div class="nhp-bar">
+                  <div class="nhp-fill" id="detail-progress-fill" style="width: 29%;"></div>
+                </div>
+              </div>
+
+              <div class="novel-hero-buttons">
+                <button class="btn btn-primary" id="btn-detail-continue">📖 Oku (Bölüm 2)</button>
+                <button class="btn btn-secondary" id="btn-detail-fav">❤️ Favori</button>
+                <select id="detail-category-select" class="form-control" style="max-width:170px;">
+                  <option value="Okunuyor">Okunuyor</option>
+                  <option value="Planlanan">Planlanan</option>
+                  <option value="Tamamlandı">Tamamlandı</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="chapters-section-header">
+            <div class="csh-left">
+              <h3>📑 Bölümler (<span id="detail-ch-total-count">0</span>)</h3>
+              <div class="ch-filter-pills" id="detail-ch-filter-pills">
+                <button class="filter-pill active" data-filter="all">Tümü</button>
+                <button class="filter-pill" data-filter="unread">Okunmayanlar</button>
+                <button class="filter-pill" data-filter="downloaded">İndirilenler</button>
+                <button class="filter-pill" data-filter="missing">İndirilmeyenler</button>
+              </div>
+            </div>
+            <div class="csh-right">
+              <button class="btn btn-secondary btn-sm" id="btn-detail-add-chapter" title="Yeni bölüm ekle">➕ Bölüm Ekle</button>
+              <button class="btn btn-primary btn-sm hidden" id="btn-dl-missing-chapters">⬇️ Eksikleri İndir</button>
+              <button class="btn btn-secondary btn-sm" id="btn-sort-chapters">⇅ 1 → N</button>
+              <div class="search-box">
+                <span>🔍</span>
+                <input type="text" id="inp-detail-ch-search" placeholder="Bölüm ara..." />
+              </div>
+            </div>
+          </div>
+
+          <div id="detail-chapters-container" class="chapters-list-box"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. SEKME: NOVEL İNDİR ==================== -->
+      <section id="tab-indirici" class="tab-pane">
+        <div class="view-header">
+          <h2>🌐 Novel İndir & Ara</h2>
+        </div>
+
+        <div class="card download-card">
+          <div class="url-input-wrapper">
+            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              type="text"
+              id="inp-novel-url"
+              placeholder="Novel veya bölüm URL'si yapıştırın (https://...) ya da novel adı yazın..."
+            />
+            <button class="btn btn-primary" id="btn-smart-fetch">🚀 Getir / Ara</button>
+          </div>
+        </div>
+
+        <div id="novel-search-results-card" class="card hidden" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0;">🔎 Bulunan Noveller</h3>
+            <span id="novel-search-count-badge" class="badge-accent" style="display:none;">0 Eser</span>
+          </div>
+          <div id="novel-search-results-list" class="search-results-grid"></div>
+        </div>
+
+        <div id="probe-result-card" class="card probe-result-card hidden" style="margin-top:16px;">
+          <div class="probe-header">
+            <div class="probe-cover" id="probe-cover-box">
+              <img src="app_icon.png" alt="Kapak" class="brand-logo" />
+            </div>
+            <div class="probe-meta">
+              <div class="probe-badges">
+                <span class="badge-accent" id="probe-status-badge">Devam Ediyor</span>
+                <span class="badge-muted" id="probe-domain-badge">site.com</span>
+                <span class="badge-success" id="probe-count-badge">0 Bölüm</span>
+              </div>
+              <h2 id="probe-title" style="margin-bottom:4px;">Novel Başlığı</h2>
+              <div class="probe-author" id="probe-author">✍️ Yazar</div>
+              <p class="probe-synopsis" id="probe-synopsis">Özet...</p>
+
+              <div class="probe-actions-bar">
+                <div class="range-selector">
+                  <label>Aralık:</label>
+                  <input type="number" id="inp-range-start" class="num-input" value="1" min="1" />
+                  <span>—</span>
+                  <input type="number" id="inp-range-end" class="num-input" value="50" min="1" />
+                  <button class="btn btn-secondary btn-sm" id="btn-apply-range">Seç</button>
+                </div>
+
+                <div class="range-selector" id="chain-download-box">
+                  <label>Zincirleme Takip:</label>
+                  <input type="number" id="inp-chain-count" class="num-input" value="1" min="1" max="500" />
+                  <span>Bölüm</span>
+                </div>
+
+                <div class="probe-main-btns">
+                  <select id="probe-category-select" class="form-control" style="max-width:170px;">
+                    <option value="Okunuyor">Okunuyor</option>
+                    <option value="Planlanan">Planlanan</option>
+                    <option value="Tamamlandı">Tamamlandı</option>
+                  </select>
+                  <button class="btn btn-secondary" id="btn-read-first-probed">📖 İlk Bölümü Oku</button>
+                  <button class="btn btn-primary" id="btn-download-selected">⬇️ İndir (<span id="probe-selected-count">0</span>)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="probe-chapters-toolbar">
+            <div class="pct-left">
+              <button class="btn btn-secondary btn-sm" id="btn-probe-select-all">☑️ Tümünü Seç</button>
+              <button class="btn btn-secondary btn-sm" id="btn-probe-select-none">⬜ Temizle</button>
+              <button class="btn btn-secondary btn-sm" id="btn-probe-invert">🔄 Ters Çevir</button>
+            </div>
+            <div class="search-box">
+              <span>🔍</span>
+              <input type="text" id="inp-probe-ch-search" placeholder="Bölümlerde ara..." />
+            </div>
+          </div>
+
+          <div id="probe-chapters-list" class="probe-chapters-grid"></div>
+        </div>
+
+        <!-- Popüler & Kaliteli İngilizce Noveller Keşfet Bölümü -->
+        <div class="card explore-card-section" id="explore-section" style="margin-top:20px;">
+          <div class="explore-header-row">
+            <div>
+              <div class="explore-badge-top">🌟 EDİTÖRÜN SEÇTİKLERİ</div>
+              <h3 style="margin:4px 0 6px 0;font-size:1.18rem;color:var(--text-main);">✨ Keşfet: Popüler & Kaliteli İngilizce Web Noveller</h3>
+              <p style="margin:0;font-size:0.85rem;color:var(--text-muted);line-height:1.45;">
+                Tüm bölümleri eksiksiz ve sansürsüz, sorunsuz indirilebilen en kaliteli İngilizce web romanlar. Beğendiğiniz novelin <strong>"⚡ İncele & İndir"</strong> tuşuna basarak anında bölümlerini getirebilir ve indirebilirsiniz.
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-refresh-explore" style="align-self:flex-start;">🔄 Kataloğu Yenile</button>
+          </div>
+          <div class="explore-novels-grid" id="explore-novels-grid" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. SEKME: OKUYUCU (TAŞMAYAN ÜST BAR + SAĞ ÜSTTEN AÇILIR PANEL) ==================== -->
+      <section id="tab-okuyucu" class="tab-pane reader-tab-pane">
+        <div class="reader-topbar" id="reader-topbar">
+          <div class="rtb-left">
+            <button class="btn btn-secondary btn-sm" id="btn-reader-to-novel">📑 Bölümler</button>
+            <div class="rtb-titles">
+              <div class="rtb-novel-name" id="reader-novel-title">Külleriyle Doğan Hükümdar</div>
+              <div class="rtb-chapter-name" id="reader-chapter-title">Bölüm 2</div>
+              <span class="rtb-stats-badge" id="reader-stats-badge">1,250 kelime • ~6 dk</span>
+            </div>
+          </div>
+
+          <div class="rtb-center">
+            <button class="btn btn-secondary btn-sm rtb-nav-btn" id="btn-reader-prev" title="Önceki Bölüm">⬅️</button>
+            <div class="dropdown-group reader-ch-picker-group" id="dd-group-reader-chapter">
+              <button class="btn btn-secondary btn-sm dropdown-trigger reader-ch-trigger" type="button" id="btn-trigger-reader-ch" title="Bölüm Seç">
+                <span class="rch-label" id="reader-current-ch-label">✓ Bölüm 1</span>
+                <span class="dd-arrow">▾</span>
+              </button>
+              <div class="dropdown-menu-floating reader-ch-dropdown hidden" id="menu-reader-chapter-dd">
+                <div class="rch-header">
+                  <div class="search-box rch-search">
+                    <span>🔍</span>
+                    <input type="text" id="inp-reader-ch-search" placeholder="Bölüm ara veya numara yaz..." />
+                  </div>
+                </div>
+                <div class="rch-list" id="reader-ch-dropdown-list"></div>
+              </div>
+              <select id="reader-chapter-select" class="form-control reader-ch-select" style="display:none;"></select>
+            </div>
+            <button class="btn btn-secondary btn-sm rtb-nav-btn" id="btn-reader-next" title="Sonraki Bölüm">➡️</button>
+          </div>
+
+          <div class="rtb-right">
+            <!-- SADECE Kayıtlı Dil Versiyonları Arasında Geçiş Yapar (Asla Yanlışlıkla Çeviri Başlatmaz!) -->
+            <div class="reader-saved-langs" id="reader-saved-langs-bar" title="Kayıtlı Dil Versiyonları Arasında Geçiş Yap">
+              <button class="svr-pill active" data-vlang="orig">Orijinal</button>
+            </div>
+
+            <!-- Aktif Çeviri Motoru / Yapay Zeka Rozeti -->
+            <span class="engine-indicator-pill" id="reader-active-engine-badge" title="Aktif Çeviri Motoru" style="display:none;">🤖 Gemini AI</span>
+
+            <!-- 1. ÇEVİRİ VE İŞLEMLER AÇILIR MENÜSÜ -->
+            <div class="dropdown-group" id="dd-group-reader-translate">
+              <button class="btn btn-secondary btn-sm dropdown-trigger" type="button" id="btn-reader-translate-dd" title="Çeviri ve Bölüm İşlemleri">
+                <span>🌐 AI Çeviri</span> <span class="dd-arrow">▾</span>
+              </button>
+              <div class="dropdown-menu-floating dd-align-right hidden" id="menu-reader-translate-dd" style="min-width: 290px;">
+                <div class="dd-header-label" style="padding:6px 12px 4px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">
+                  <span id="reader-detected-lang-badge">ORİJİNAL DİL: EN</span>
+                </div>
+                <button class="dd-item" id="btn-translate-save-tr">
+                  <span class="dd-icon">🇹🇷</span>
+                  <div class="dd-text">
+                    <strong>Çevir ve [TR] Olarak Kaydet</strong>
+                    <small>Bu bölümü Türkçeye çevirir</small>
+                  </div>
+                </button>
+                <button class="dd-item" id="btn-translate-save-en">
+                  <span class="dd-icon">🇬🇧</span>
+                  <div class="dd-text">
+                    <strong>Çevir ve [EN] Olarak Kaydet</strong>
+                    <small>İngilizce kaynak versiyonunu kaydeder</small>
+                  </div>
+                </button>
+                <button class="dd-item" id="btn-translate-from-here-tr" title="Okuduğunuz bölümden novel sonuna kadar tüm indirilen bölümleri çevirir">
+                  <span class="dd-icon">⏩</span>
+                  <div class="dd-text">
+                    <strong>Bu Bölümden Sonrasını Çevir [TR]</strong>
+                    <small>Kaldığın yerden sona kadar otomatik çevirir</small>
+                  </div>
+                </button>
+                <div class="dd-divider"></div>
+                <button class="dd-item" id="btn-reader-delete-tr" title="Aktif bölümün kaydedilmiş çevirisini siler ve orijinal metne döner">
+                  <span class="dd-icon">🧹</span>
+                  <div class="dd-text">
+                    <strong>Bu Bölümün Çevirisini Sil</strong>
+                    <small>Kaydedilen çeviriyi silip orijinal metne döner</small>
+                  </div>
+                </button>
+                <button class="dd-item" id="btn-reader-glossary" title="Özel isim ve kavram sözlüğü">
+                  <span class="dd-icon">📘</span>
+                  <div class="dd-text">
+                    <strong>Terim Sözlüğü (<span id="reader-glossary-count">0</span>)</strong>
+                    <small>Özel isim ve kavram eşleştirmeleri</small>
+                  </div>
+                </button>
+                <div class="dd-divider"></div>
+                <button class="dd-item" id="btn-reader-bookmark" title="Bu Bölüme Yer İmi Ekle (B)">
+                  <span class="dd-icon">🔖</span>
+                  <div class="dd-text">
+                    <strong>Yer İmi Ekle</strong>
+                    <small>Kaldığın yeri kaydeder (Kısayol: B)</small>
+                  </div>
+                </button>
+                <button class="dd-item" id="btn-reader-autoscroll" title="Otomatik Kaydırma (S)">
+                  <span class="dd-icon">📜</span>
+                  <div class="dd-text">
+                    <strong>Otomatik Kaydırma</strong>
+                    <small>Eller serbest akıcı okuma (Kısayol: S)</small>
+                  </div>
+                </button>
+                <button class="dd-item" id="btn-reader-focus" title="Kenar Çubuklarını Gizle (F)">
+                  <span class="dd-icon">⛶</span>
+                  <div class="dd-text">
+                    <strong>Tam Odak Modu</strong>
+                    <small>Kenar çubuklarını gizler (Kısayol: F)</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. OKUMA VE GÖRÜNÜM AYARLARI AÇILIR MENÜSÜ -->
+            <div class="dropdown-group" id="dd-group-reader-settings">
+              <button class="btn btn-secondary btn-sm dropdown-trigger" type="button" id="btn-reader-dropdown-toggle" title="Yazı Tipi, Renk, Tema ve Hizalama Ayarları">
+                <span>🎨 Okuma Ayarları</span>
+                <span class="dropdown-chevron dd-arrow" id="reader-dropdown-chevron">▾</span>
+              </button>
+              <div class="dropdown-menu-floating dd-align-right reader-settings-popup hidden" id="reader-settings-drawer" style="min-width: 455px; max-width: 490px; padding: 16px;">
+                <div class="rsd-popup-grid">
+                  <!-- 1. Yazı Fontu -->
+                  <div class="rsd-group" style="grid-column: 1 / -1;">
+                    <label>🔤 Yazı Fontu (10 Font Ailesi)</label>
+                    <select id="sel-reader-font" class="form-control" style="width:100%;height:34px;">
+                      <option value="georgia">📖 Georgia (Klasik Kitap Serif)</option>
+                      <option value="palatino">📜 Palatino Linotype (Edebi Roman)</option>
+                      <option value="garamond">🏛️ Garamond (Antik Baskı Serif)</option>
+                      <option value="cambria">🎓 Cambria (Akademik Roman)</option>
+                      <option value="sans">✨ Segoe UI / Inter (Modern Akıcı Sans)</option>
+                      <option value="verdana">🖥️ Verdana (Geniş Ekran Okuma)</option>
+                      <option value="trebuchet">🌿 Trebuchet MS (Yumuşak Sans)</option>
+                      <option value="calibri">📐 Calibri / Century (Temiz Geometrik)</option>
+                      <option value="comic">👓 Comic Sans (Rahat Takip)</option>
+                      <option value="mono">⌨️ Consolas (Daktilo Mono)</option>
+                    </select>
+                  </div>
+
+                  <!-- 2. Yazı Büyüklüğü -->
+                  <div class="rsd-group">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                      <label style="margin:0;">📏 Yazı Büyüklüğü</label>
+                      <strong id="lbl-r-fontsize" class="rsd-val-badge">19px</strong>
+                    </div>
+                    <div class="rsd-inline">
+                      <button class="btn btn-secondary btn-sm" id="btn-fontsize-dec" title="Yazıyı Küçült" style="padding:4px 8px;min-width:28px;">A-</button>
+                      <input type="range" id="rng-r-fontsize" class="seek-slider" min="12" max="36" step="1" value="19" style="flex:1;" />
+                      <button class="btn btn-secondary btn-sm" id="btn-fontsize-inc" title="Yazıyı Büyüt" style="padding:4px 8px;min-width:28px;">A+</button>
+                    </div>
+                  </div>
+
+                  <!-- 3. Metin Hizalama (Segmented Control: Sola, Ortala, Sağa, İki Yana) -->
+                  <div class="rsd-group">
+                    <label>📐 Metin Hizalama</label>
+                    <div class="reader-align-pills" id="reader-align-pills">
+                      <button type="button" class="align-pill active" data-align="left" title="Sola Yasla">⬅ Sola</button>
+                      <button type="button" class="align-pill" data-align="center" title="Ortala">↕ Ortala</button>
+                      <button type="button" class="align-pill" data-align="right" title="Sağa Yasla">➡ Sağa</button>
+                      <button type="button" class="align-pill" data-align="justify" title="İki Yana Yasla">↔ İki Yana</button>
+                    </div>
+                    <button class="btn-sm" id="btn-r-align-toggle" style="display:none;">Sola Yaslı</button>
+                  </div>
+
+                  <!-- 4. Paragraf Boşluğu -->
+                  <div class="rsd-group">
+                    <label>↕️ Paragraf Boşluğu</label>
+                    <input type="range" id="rng-r-paraspacing" class="seek-slider" min="8" max="36" step="2" value="18" style="width:100%;height:32px;" />
+                  </div>
+
+                  <!-- 5. Yazı Rengi -->
+                  <div class="rsd-group">
+                    <label>🖍️ Yazı Rengi</label>
+                    <div class="color-swatch-row" id="reader-textcolor-swatches" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0;">
+                      <button class="color-dot active" data-tcolor="auto" title="Kağıt Varsayılanı" style="background:linear-gradient(135deg,#fff,#94a3b8);width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;">A</button>
+                      <button class="color-dot" data-tcolor="#FFFFFF" title="Saf Beyaz" style="background:#FFFFFF;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <button class="color-dot" data-tcolor="#CBD5E1" title="Yumuşak Gümüş" style="background:#CBD5E1;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <button class="color-dot" data-tcolor="#FDE68A" title="Sıcak Krem" style="background:#FDE68A;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <button class="color-dot" data-tcolor="#FBBF24" title="Kehribar Gece" style="background:#FBBF24;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <button class="color-dot" data-tcolor="#6EE7B7" title="Mat Yeşil" style="background:#6EE7B7;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <button class="color-dot" data-tcolor="#7DD3FC" title="Buz Mavisi" style="background:#7DD3FC;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <button class="color-dot" data-tcolor="#1E293B" title="Koyu Mürekkep" style="background:#1E293B;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;"></button>
+                      <input type="color" id="inp-r-custom-textcolor" value="#E2E8F0" title="Özel Yazı Rengi Seç" class="color-picker-input" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;padding:0;" />
+                    </div>
+                  </div>
+
+                  <!-- 6. Kağıt Arka Plan Teması -->
+                  <div class="rsd-group" style="grid-column: 1 / -1;">
+                    <label>🎨 Kağıt Arka Planı</label>
+                    <div class="reader-theme-swatches" id="reader-theme-swatches" style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button class="rt-swatch active" data-rtheme="app-theme" style="background:var(--bg-card);color:var(--text-main);">Stüdyo</button>
+                      <button class="rt-swatch" data-rtheme="oled-night" style="background:#050508;color:#E2E8F0;">OLED</button>
+                      <button class="rt-swatch" data-rtheme="sepia" style="background:#F4ECD8;color:#2C221E;">Sepya</button>
+                      <button class="rt-swatch" data-rtheme="slate" style="background:#131722;color:#CBD5E1;">Arduvaz</button>
+                      <button class="rt-swatch" data-rtheme="cyber-purple" style="background:#110B1E;color:#EDE9FE;">Siber</button>
+                      <button class="rt-swatch" data-rtheme="forest" style="background:#091612;color:#D1FAE5;">Orman</button>
+                      <button class="rt-swatch" data-rtheme="ivory" style="background:#FAF8F5;color:#1E293B;">Fildişi</button>
+                      <input type="color" id="inp-r-custom-bgcolor" value="#0C0A14" title="Özel Kağıt Arka Plan Rengi Seç" class="color-picker-input" style="width:26px;height:26px;border:none;background:transparent;cursor:pointer;padding:0;" />
+                    </div>
+                  </div>
+
+                  <!-- 7. Satır Aralığı & Okuma Genişliği -->
+                  <div class="rsd-group" style="grid-column: 1 / -1;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                      <label style="margin:0;">↕️ Satır Aralığı (<strong id="lbl-r-lineheight" class="rsd-val-badge">1.85</strong>) &amp; Genişlik (<strong id="lbl-r-maxwidth" class="rsd-val-badge">780px</strong>)</label>
+                    </div>
+                    <div class="rsd-inline" style="gap:12px;">
+                      <input type="range" id="rng-r-lineheight" class="seek-slider" min="1.35" max="2.4" step="0.05" value="1.85" style="flex:1;" />
+                      <input type="range" id="rng-r-maxwidth" class="seek-slider" min="550" max="1150" step="25" value="780" style="flex:1;" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reader-progress-line">
+          <div class="reader-progress-fill" id="reader-scroll-progress" style="width: 0%;"></div>
+        </div>
+
+        <div class="reader-canvas-scroll" id="reader-canvas-scroll" data-reader-theme="app-theme">
+          <article class="reader-paper" id="reader-paper">
+            <header class="reader-paper-header">
+              <div class="rph-novel" id="rph-novel-name">Külleriyle Doğan Hükümdar</div>
+              <h1 class="rph-title" id="rph-chapter-title">Bölüm 2: Üç Yüz Yıl Önceki Sabah</h1>
+              <div class="rph-meta">
+                <span id="rph-word-count">📝 240 kelime</span>
+                <span>•</span>
+                <span id="rph-read-time">⏱️ ~2 dk</span>
+                <span>•</span>
+                <span id="rph-lang-status">Orijinal (TR)</span>
+              </div>
+            </header>
+
+            <div class="reader-content-body" id="reader-content-body"></div>
+
+            <footer class="reader-paper-footer">
+              <button class="btn btn-secondary" id="btn-footer-prev">⬅️ Önceki Bölüm</button>
+              <button class="btn btn-secondary" id="btn-footer-mark-read">✅ Okundu İşaretle</button>
+              <button class="btn btn-primary" id="btn-footer-next">Sonraki Bölüm ➡️</button>
+            </footer>
+          </article>
+        </div>
+
+        <!-- Hızlı Gezinme & Kaydırma Çubuğu (Fast Scrubber Rail) -->
+        <div class="reader-fast-scrubber" id="reader-fast-scrubber" title="Hızlı Bölüm Gezintisi (Tıkla veya Sürükle)">
+          <div class="reader-scrubber-track" id="reader-scrubber-track">
+            <div class="reader-scrubber-fill" id="reader-scrubber-fill"></div>
+            <div class="reader-scrubber-handle" id="reader-scrubber-handle">
+              <span class="reader-scrubber-bubble" id="reader-scrubber-bubble">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. SEKME: İNDİRME KUYRUĞU ==================== -->
+      <section id="tab-kuyruk" class="tab-pane">
+        <div class="view-header header-split">
+          <h2>⬇️ İndirme & Çeviri Kuyruğu</h2>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-toggle-queue">⏸️ Duraklat</button>
+            <button class="btn btn-secondary" id="btn-clear-completed">🧹 Temizle</button>
+          </div>
+        </div>
+
+        <div id="queue-tasks-container" class="queue-list"></div>
+      </section>
+
+      <!-- ==================== 5. SEKME: YER İMLERİ ==================== -->
+      <section id="tab-yerimleri" class="tab-pane">
+        <div class="view-header">
+          <h2>🔖 Yer İmleri & İstatistikler</h2>
+        </div>
+
+        <div class="stats-cards-grid">
+          <div class="card stat-card">
+            <div class="stat-val" id="stat-total-novels">4</div>
+            <div class="stat-lbl">📚 Novel</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-val" id="stat-dl-chapters">20</div>
+            <div class="stat-lbl">⬇️ İndirilen Bölüm</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-val" id="stat-read-chapters">5</div>
+            <div class="stat-lbl">✅ Okunan Bölüm</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-val" id="stat-bookmarks-count">0</div>
+            <div class="stat-lbl">🔖 Yer İmi</div>
+          </div>
+        </div>
+
+        <div class="dual-columns-grid">
+          <div class="card">
+            <h3 style="margin-bottom:12px;">🔖 Yer İmlerim</h3>
+            <div id="bookmarks-list-container" class="compact-list"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:12px;">🕒 Son Okunanlar</h3>
+            <div id="reading-history-container" class="compact-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. SEKME: ARAÇLAR ==================== -->
+      <section id="tab-araclar" class="tab-pane">
+        <div class="view-header header-split">
+          <h2>🛠️ Araçlar &amp; Bakım Merkezi</h2>
+          <div class="tools-quick-shortcuts">
+            <button class="btn btn-secondary btn-sm" id="btn-tools-open-qa" title="Seçili Kitapta QA Kalite Denetçisini Aç">🩺 QA Denetçisi</button>
+            <button class="btn btn-secondary btn-sm" id="btn-tools-open-glossary" title="Seçili Kitabın Terim Sözlüğünü Düzenle">📘 Terim Sözlüğü</button>
+          </div>
+        </div>
+
+        <div class="card tools-novel-bar">
+          <div class="tools-novel-select-wrap">
+            <label for="sel-tools-novel">📚 Hedef Kitap:</label>
+            <select id="sel-tools-novel" class="form-control"></select>
+            <button class="btn btn-secondary btn-sm" id="btn-tools-refresh" title="Kitap listesini ve analizi yenile">🔄 Yenile</button>
+          </div>
+          <div class="tools-subnav" id="tools-subnav">
+            <button class="settings-nav-btn active" data-tools-sub="tools-sub-cleaner" id="btn-tools-tab-cleaner">🧹 Sözlük Temizleyici</button>
+            <button class="settings-nav-btn" data-tools-sub="tools-sub-io" id="btn-tools-tab-io">📦 İçe &amp; Dışa Aktar</button>
+            <button class="settings-nav-btn" data-tools-sub="tools-sub-replace" id="btn-tools-tab-replace">🔁 Bul &amp; Güncelle</button>
+            <button class="settings-nav-btn" data-tools-sub="tools-sub-models" id="btn-tools-tab-models">📊 Model Dağılımı</button>
+            <button class="settings-nav-btn" data-tools-sub="tools-sub-lab" id="btn-tools-tab-lab">🧪 Çeviri Laboratuvarı</button>
+          </div>
+        </div>
+
+        <!-- ALT SEKME 1: SÖZLÜK TEMİZLEYİCİ -->
+        <div class="tools-subpage active" id="tools-sub-cleaner">
+          <div class="card tools-cleaner-toolbar">
+            <div class="tools-cleaner-left">
+              <button class="btn btn-primary" id="btn-tools-analyze-glossary">🔍 Sözlüğü Analiz Et</button>
+              <span class="tools-meta-pill" id="tools-glossary-meta">Henüz analiz yapılmadı</span>
+            </div>
+            <div class="tools-cleaner-right">
+              <select id="sel-tools-backup-list" class="form-control tools-backup-select" title="Yedek seçimi"></select>
+              <button class="btn btn-secondary btn-sm" id="btn-tools-restore-backup" disabled>↩️ Son Yedeği Geri Yükle</button>
+            </div>
+          </div>
+
+          <div class="stats-cards-grid tools-stats-grid">
+            <div class="card stat-card">
+              <div class="stat-val" id="tools-stat-total">0</div>
+              <div class="stat-lbl">📘 Toplam Kayıt</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-val tools-val-warn" id="tools-stat-bloat">0</div>
+              <div class="stat-lbl">🧹 Şişkinlik / Gürültü</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-val tools-val-info" id="tools-stat-dupes">0</div>
+              <div class="stat-lbl">🧬 Kök Kopyası</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-val tools-val-danger" id="tools-stat-conflicts">0</div>
+              <div class="stat-lbl">⚖️ Çelişkili Kök</div>
+            </div>
+          </div>
+
+          <!-- 1A. Şişkinlik & Gürültü -->
+          <div class="card tools-section-card">
+            <div class="tools-section-head">
+              <div>
+                <h3>🧹 Şişkinlik &amp; Gürültü Kayıtları</h3>
+                <p class="tools-section-desc">Yiyecek/içecek, meslek, sıradan tamlama, renk/sıfat, ders adı, hitap varyantı ve ters/Türkçe ekli kayıtlar.</p>
+              </div>
+              <div class="tools-section-actions">
+                <select id="sel-tools-bloat-cat" class="form-control tools-cat-select">
+                  <option value="all">Tüm Kategoriler</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" id="btn-tools-bloat-select-all">Tümünü Seç</button>
+                <button class="btn btn-secondary btn-sm" id="btn-tools-bloat-select-none">Bırak</button>
+                <button class="btn btn-primary btn-sm" id="btn-tools-clean-bloat" disabled>🧹 Seçili Şişkinlikleri Temizle</button>
+              </div>
+            </div>
+            <div id="tools-bloat-list" class="tools-list-box">
+              <div class="tools-empty-hint">Analiz etmek için "Sözlüğü Analiz Et" butonuna tıklayın.</div>
+            </div>
+          </div>
+
+          <!-- 1B. Kök Kopyaları -->
+          <div class="card tools-section-card">
+            <div class="tools-section-head">
+              <div>
+                <h3>🧬 Kök Kopyaları (Aynı Çeviriye Sahip Fazla Varyantlar)</h3>
+                <p class="tools-section-desc">Aynı köke ve aynı Türkçe karşılığa sahip gereksiz önek/çoğul kopyalarını tek yalın kök kayda indirger.</p>
+              </div>
+              <div class="tools-section-actions">
+                <button class="btn btn-primary btn-sm" id="btn-tools-dedupe-all" disabled>🧬 Tüm Kopyaları Tek Köke İndirge</button>
+              </div>
+            </div>
+            <div id="tools-dupes-list" class="tools-list-box">
+              <div class="tools-empty-hint">Henüz analiz yapılmadı.</div>
+            </div>
+          </div>
+
+          <!-- 1C. Çelişkili Kökler -->
+          <div class="card tools-section-card">
+            <div class="tools-section-head">
+              <div>
+                <h3>⚖️ Çelişkili Kökler (Farklı Türkçe Karşılıklar)</h3>
+                <p class="tools-section-desc">Aynı kökte farklı çeviriler (ör. Bay Fool vs Bay Aptal) için tek kesin karar seçin; isterseniz eski çevrilmiş bölümleri de güncelleyin.</p>
+              </div>
+              <div class="tools-section-actions">
+                <label class="tools-inline-check">
+                  <input type="checkbox" id="chk-tools-conflict-sync-all" checked />
+                  <span>Eski çevirilerde de güncelle</span>
+                </label>
+                <button class="btn btn-primary btn-sm" id="btn-tools-apply-conflicts" disabled>⚖️ Çelişkileri Uygula</button>
+              </div>
+            </div>
+            <div id="tools-conflicts-list" class="tools-list-box">
+              <div class="tools-empty-hint">Henüz analiz yapılmadı.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALT SEKME 2: İÇE & DIŞA AKTAR -->
+        <div class="tools-subpage" id="tools-sub-io">
+          <div class="dual-columns-grid tools-io-grid">
+            <div class="card tools-section-card tools-io-card">
+              <h3>📥 Kütüphaneye İçe Aktar</h3>
+              <p class="tools-section-desc">Bilgisayarınızdaki PDF, RevsPack/ZIP veya TXT dosyalarını otomatik bölüm tespitiyle kütüphanenize ekleyin.</p>
+              <div class="tools-io-actions">
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-import-pdf" title="PDF Dosyalarından Kitap Aktar">
+                  <span class="tools-io-icon">📕</span>
+                  <div class="tools-io-text">
+                    <strong>PDF İçe Aktar</strong>
+                    <small>PDF e-kitaptan otomatik bölüm oluşturur</small>
+                  </div>
+                </button>
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-import-package" title="Başka Cihazdan .revspack veya .zip Kitap Paketi Aktar">
+                  <span class="tools-io-icon">📦</span>
+                  <div class="tools-io-text">
+                    <strong>RevsPack / ZIP Paket İçe Aktar</strong>
+                    <small>Çift dilli bölümler, kapak ve sözlük paketi</small>
+                  </div>
+                </button>
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-import-txt" title="TXT Dosyasından Kitap Aktar">
+                  <span class="tools-io-icon">📥</span>
+                  <div class="tools-io-text">
+                    <strong>TXT İçe Aktar</strong>
+                    <small>Düz metin dosyasını bölümlere ayırarak ekler</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div class="card tools-section-card tools-io-card">
+              <h3>📤 Seçili Kitabı Dışa Aktar</h3>
+              <p class="tools-section-desc">Yukarıda seçili hedef kitabı (<strong id="tools-io-selected-novel-name">Kitap seçilmedi</strong>) istediğiniz formatta dışa aktarın.</p>
+              <div class="tools-io-actions">
+                <button class="btn btn-primary tools-io-btn" id="btn-tools-export-package">
+                  <span class="tools-io-icon">📦</span>
+                  <div class="tools-io-text">
+                    <strong>RevsPack (.revspack)</strong>
+                    <small>Tüm bölümler, çeviriler, kapak ve sözlük</small>
+                  </div>
+                </button>
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-export-pdf">
+                  <span class="tools-io-icon">📕</span>
+                  <div class="tools-io-text">
+                    <strong>PDF E-Kitap</strong>
+                    <small>Türkçe, Orijinal veya Çift Dilli PDF</small>
+                  </div>
+                </button>
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-export-epub">
+                  <span class="tools-io-icon">📚</span>
+                  <div class="tools-io-text">
+                    <strong>EPUB E-Kitap</strong>
+                    <small>Apple Books, Kobo ve Kindle uyumlu</small>
+                  </div>
+                </button>
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-export-html">
+                  <span class="tools-io-icon">🌐</span>
+                  <div class="tools-io-text">
+                    <strong>HTML Web Kitabı</strong>
+                    <small>Tarayıcıda çevrimdışı okunabilir tek dosya</small>
+                  </div>
+                </button>
+                <button class="btn btn-secondary tools-io-btn" id="btn-tools-export-txt">
+                  <span class="tools-io-icon">📄</span>
+                  <div class="tools-io-text">
+                    <strong>TXT Düz Metin</strong>
+                    <small>Temiz düz metin belgesi</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALT SEKME 3: NOVEL GENELİ BUL & GÜNCELLE -->
+        <div class="tools-subpage" id="tools-sub-replace">
+          <div class="card tools-section-card">
+            <div class="tools-section-head">
+              <div>
+                <h3>🔁 Novel Geneli Bul &amp; Güncelle</h3>
+                <p class="tools-section-desc">Seçili kitabın çevrilmiş tüm Türkçe bölümlerinde tek hamlede önizlemeli ve atomik terim güncellemesi yapın.</p>
+              </div>
+            </div>
+            <div class="tools-replace-grid">
+              <div class="tools-field">
+                <label for="inp-tools-find">Eski Metin (Aranacak)</label>
+                <input type="text" id="inp-tools-find" class="form-control" placeholder="Örn: Madam Münzevi" />
+              </div>
+              <div class="tools-field">
+                <label for="inp-tools-replace">Yeni Metin (Değiştirilecek)</label>
+                <input type="text" id="inp-tools-replace" class="form-control" placeholder="Örn: Madam Hermit" />
+              </div>
+            </div>
+            <div class="tools-replace-actions">
+              <label class="tools-inline-check">
+                <input type="checkbox" id="chk-tools-case" />
+                <span>Büyük/küçük harf duyarlı</span>
+              </label>
+              <div class="tools-section-actions">
+                <button class="btn btn-secondary" id="btn-tools-replace-preview">🔍 Önizle</button>
+                <button class="btn btn-primary" id="btn-tools-replace-apply" disabled>✅ Tüm Bölümlerde Uygula</button>
+              </div>
+            </div>
+            <div id="tools-replace-preview-box" class="tools-preview-box">
+              <div class="tools-empty-hint">Önce eski ve yeni metni girip "Önizle" butonuna tıklayın; etkilenecek bölüm sayısı ve ilk 5 örnek burada görünecektir.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALT SEKME 4: MODEL DAĞILIMI -->
+        <div class="tools-subpage" id="tools-sub-models">
+          <div class="card setting-card">
+            <div class="model-stats-header">
+              <div>
+                <h3 style="margin:0;">📊 Kitap Bazlı Model Dağılımı</h3>
+                <small style="color:var(--text-muted);">Seçili kitabın hangi bölümlerinin hangi yapay zekâ modeliyle çevrildiğini inceleyin ve gerekirse tek bir modelin çevirilerini temizleyin.</small>
+              </div>
+              <div class="model-stats-controls">
+                <button class="btn btn-secondary btn-sm" id="btn-model-stats-refresh" type="button">🔄 Yenile</button>
+              </div>
+            </div>
+
+            <div id="model-stats-summary" class="model-stats-summary">
+              Henüz kitap seçilmedi.
+            </div>
+
+            <div class="model-stats-layout">
+              <div id="model-stats-cards-list" class="model-stats-cards"></div>
+
+              <div id="model-stats-detail-panel" class="model-stats-detail hidden">
+                <div class="model-stats-detail-header">
+                  <div>
+                    <h4 id="model-stats-selected-title" style="margin:0;font-size:14px;">Model Seçilmedi</h4>
+                    <small id="model-stats-selected-subtitle" style="color:var(--text-muted);font-size:11.5px;"></small>
+                  </div>
+                  <button class="btn btn-danger btn-sm" id="btn-model-stats-delete-model" type="button">
+                    🗑️ Bu Modelin Çevirilerini Sil
+                  </button>
+                </div>
+
+                <div class="model-stats-search-wrap">
+                  <input type="text" id="inp-model-stats-chapter-filter" class="form-control" placeholder="Bölüm numarası veya başlığı ile filtrele..." />
+                </div>
+
+                <div id="model-stats-chapters-list" class="model-stats-chapters-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALT SEKME 5: ÇEVİRİ LABORATUVARI -->
+        <div class="tools-subpage" id="tools-sub-lab">
+          <div class="card tools-section-card">
+            <div class="tools-section-head">
+              <div>
+                <h3>🧪 Çeviri &amp; Sözlük Laboratuvarı</h3>
+                <p class="tools-section-desc">Uzun novel çevirmeden 0 kotalı kök/filtre testini veya 12 cümlelik canlı AI altın testini tek tıkla çalıştırın (gerçek kütüphaneye dokunmaz).</p>
+              </div>
+              <div class="tools-section-actions">
+                <button class="btn btn-secondary" id="btn-tools-lab-offline">⚡ Kural &amp; Filtre Testi (0 Kota)</button>
+                <button class="btn btn-primary" id="btn-tools-lab-live">🚀 Canlı 12 Cümle Altın Testi (AI)</button>
+              </div>
+            </div>
+            <div id="tools-lab-status" class="tools-meta-pill" style="margin-bottom:12px;">Hazır</div>
+            <div id="tools-lab-results" class="tools-lab-results">
+              <div class="tools-empty-hint">Yukarıdaki butonlardan birine tıklayarak laboratuvar testini başlatabilirsiniz.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. SEKME: AYARLAR ==================== -->
+      <section id="tab-ayarlar" class="tab-pane">
+        <div class="view-header">
+          <h2>⚙️ Ayarlar</h2>
+        </div>
+
+        <div class="settings-subnav">
+          <button class="settings-nav-btn active" data-settings-sub="sub-ceviri">🤖 Yapay Zeka Çeviri & API</button>
+          <button class="settings-nav-btn" data-settings-sub="sub-telemetri">📊 Çeviri Telemetri & Loglar</button>
+          <button class="settings-nav-btn" data-settings-sub="sub-temalar">🎨 Temalar & Görünüm</button>
+          <button class="settings-nav-btn" data-settings-sub="sub-genel">📁 Klasör & Bağlı Drive</button>
+          <button class="settings-nav-btn" data-settings-sub="sub-mobil">📱 Mobil Senkronizasyon (LAN)</button>
+          <button class="settings-nav-btn" data-settings-sub="sub-discord">🎮 Discord RPC</button>
+        </div>
+
+        <div class="settings-subpage active" id="sub-ceviri">
+          <div class="card setting-card">
+            <div class="setting-header-group" style="margin-bottom: 14px;">
+              <h3>🤖 Google Gemini AI & Edebi Çeviri Motoru</h3>
+            </div>
+
+            <!-- GOOGLE GEMINI AI BÖLÜMÜ -->
+            <div style="margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,0.02);">
+              <div class="setting-header-group" style="margin-bottom: 8px;">
+                <h4 style="margin:0;font-size:13.5px;color:var(--text-main);">🤖 Google Gemini AI (AI Studio & Flash Modelleri)</h4>
+              </div>
+              <label style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🔑 Gemini API Anahtarı (API Key):</label>
+              <div class="folder-select-box" style="margin-bottom:8px;">
+                <input type="password" id="inp-gemini-apikey" placeholder="AIzaSy... (Çoklu ücretsiz anahtar için virgülle ayırabilirsiniz)" autocomplete="new-password" spellcheck="false" />
+                <button class="btn btn-secondary" id="btn-toggle-apikey-vis" title="Göster / Gizle">👁️</button>
+                <button class="btn btn-primary" id="btn-test-gemini">🔌 Kaydet & Test Et</button>
+                <button class="btn btn-secondary" id="btn-reset-quota-cache" title="Kaydedilen tüm model limit ve soğuma kayıtlarını temizler">🔄 Model Limit Kayıtlarını Sıfırla</button>
+              </div>
+              <div id="gemini-quota-status-badge" style="display:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;margin-bottom:14px;align-items:center;gap:6px;"></div>
+
+              <div class="dual-columns-grid" style="margin-top:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+                    <label for="sel-gemini-model" style="font-size:12.5px;color:var(--text-muted);margin:0;">🧠 Gemini Çeviri Modeli (Seç veya Elle Yaz):</label>
+                    <button class="btn btn-secondary btn-sm" id="btn-refresh-gemini-models" type="button" style="padding:3px 9px;font-size:11.5px;">🔄 Modelleri Yenile</button>
+                  </div>
+                  <input type="text" id="sel-gemini-model" list="gemini-model-datalist" class="form-control" style="width:100%;" value="gemini-flash-lite-latest" placeholder="Model seçin veya özel model adı yazın (örn. gemini-flash-lite-latest)" autocomplete="off" spellcheck="false" />
+                  <datalist id="gemini-model-datalist">
+                    <option value="gemini-flash-lite-latest">Hareketli Alias — En Güncel Flash Lite (Önerilen)</option>
+                    <option value="gemini-flash-latest">Hareketli Alias — En Güncel Flash</option>
+                    <option value="gemini-cli-oauth">PowerShell Gemini CLI (Google Hesabı OAuth)</option>
+                  </datalist>
+                  <div id="gemini-models-source-hint" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Varsayılan: Hareketli aliaslar aktif; API anahtarıyla canlı liste çekilebilir veya özel model adı yazılabilir.</div>
+                </div>
+                <div>
+                  <label style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">⚡ Çeviri Hız & Motor Modu:</label>
+                  <select id="sel-translation-mode" class="form-control" style="width:100%;">
+                    <option value="deep" selected>⭐ Derin 3-Aşama Modu (Tavsiye Edilen: Taslak + Edebi Stilist + Deyim & Dilbilgisi Hakemi)</option>
+                    <option value="turbo">⚡ Turbo Edebi Mod (Hızlı - Tek Geçiş)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="dual-columns-grid" style="margin-top:12px;">
+              <div>
+                <label style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🌐 İndirirken Otomatik Çevir ve Kaydet:</label>
+                <select id="sel-auto-translate" class="form-control" style="width:100%;">
+                  <option value="none" selected>Kapalı (İstediğimde Çevir)</option>
+                  <option value="tr">🇹🇷 İndirirken [TR] Versiyonunu da Oluştur</option>
+                  <option value="en">🇬🇧 İndirirken [EN] Versiyonunu da Oluştur</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <div style="font-size:11.5px;color:var(--text-muted);line-height:1.4;background:rgba(var(--accent-rgb),0.08);padding:8px 12px;border-radius:6px;border:1px solid var(--border);">
+                  💡 <strong>Turbo Mod:</strong> Edebi akıcılık ve yasaklı calque kurallarını tek bir usta hamlede birleştirir; 1000+ bölümü saatler yerine dakikalar içinde çevirir.
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <label class="switch-container">
+                <input type="checkbox" id="chk-auto-glossary" checked />
+                <span class="switch-slider"></span>
+                <span class="switch-label">Yeni özel isim ve terimleri otomatik öğrenip Novel Sözlüğüne ekle</span>
+              </label>
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="switch-container">
+                <input type="checkbox" id="chk-allow-fallback-translate" />
+                <span class="switch-slider"></span>
+                <span class="switch-label">Google Translate (Fallback) Yedek Çevirisini Kullan (Kapalıysa kota dolduğunda asla Translate'e düşmez)</span>
+              </label>
+            </div>
+
+            <div style="margin-top:14px;padding:12px 14px;background:rgba(var(--accent-rgb),0.07);border:1px solid var(--border);border-radius:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <label class="switch-container" style="margin:0;">
+                  <input type="checkbox" id="chk-use-gemini-cli" />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label"><strong>⚡ PowerShell Gemini CLI (Google Hesabı OAuth)</strong></span>
+                </label>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" id="btn-refresh-cli-models" type="button" style="font-weight:600;">🔄 CLI Modellerini Keşfet</button>
+                  <button class="btn btn-secondary btn-sm" id="btn-test-gemini-cli" type="button" style="font-weight:600;">🧪 CLI Bağlantısını Test Et</button>
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.45;">
+                Google AI Studio API anahtarına ek olarak kişisel Google hesabınızın (Antigravity CLI / OAuth) kotasını çeviri havuzuna (<code>lite_group</code>) dahil eder. <strong>Otomatik (auto)</strong> seçiliyken <code>--model</code> bayrağı gönderilmez ve CLI kendi güncel varsayılan modeliyle çalışır.
+              </div>
+              <div class="dual-columns-grid" style="margin-top:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;">
+                    <label for="inp-cli-model" style="font-size:12px;color:var(--text-muted);margin:0;">🖥️ CLI Modeli (Otomatik veya Özel Model):</label>
+                    <button class="btn btn-secondary btn-sm" id="btn-cli-model-auto" type="button" style="padding:2px 8px;font-size:11px;">✨ Otomatik</button>
+                  </div>
+                  <input type="text" id="inp-cli-model" list="cli-model-datalist" class="form-control" style="width:100%;" value="auto" placeholder="auto (CLI Varsayılanı) veya özel model adı" autocomplete="off" spellcheck="false" />
+                  <datalist id="cli-model-datalist">
+                    <option value="auto">Otomatik (CLI Varsayılanı)</option>
+                  </datalist>
+                </div>
+                <div>
+                  <label for="sel-cli-effort" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:5px;">🎚️ CLI Akıl Yürütme Seviyesi (--effort):</label>
+                  <select id="sel-cli-effort" class="form-control" style="width:100%;">
+                    <option value="" selected>Varsayılan (Bayrak Gönderme)</option>
+                    <option value="none">none</option>
+                    <option value="low">low</option>
+                    <option value="medium">medium</option>
+                    <option value="high">high</option>
+                  </select>
+                </div>
+              </div>
+              <div id="gemini-cli-status-badge" style="display:none;font-size:12px;font-weight:600;padding:6px 12px;border-radius:6px;margin-top:8px;align-items:center;gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-subpage" id="sub-telemetri">
+          <div class="card setting-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+              <div>
+                <h3 style="margin:0;">📊 Çeviri Telemetri, Model Kotaları &amp; Loglar</h3>
+                <small style="color:var(--text-muted);">Tüm Gemini modellerinin anlık kota durumları, yanıt süreleri ve detaylı adım logları</small>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-secondary btn-sm" id="btn-telemetry-refresh-sub">🔄 Yenile</button>
+                <button class="btn btn-secondary btn-sm" id="btn-telemetry-reset-models-sub">🔄 Kota Sayaçlarını Sıfırla</button>
+                <button class="btn btn-secondary btn-sm" id="btn-telemetry-open-file-sub">📂 Log Dosyasını Aç</button>
+                <button class="btn btn-danger btn-sm" id="btn-telemetry-clear-sub">🧹 Logları Temizle</button>
+              </div>
+            </div>
+
+            <!-- Model Durum Tablosu -->
+            <div style="margin-bottom:18px;">
+              <h4 style="font-size:13px;margin-bottom:8px;color:var(--accent-hover);">🚦 Model Kota &amp; Soğuma Durumları</h4>
+              <div class="telemetry-table-wrap">
+                <table class="telemetry-table">
+                  <thead>
+                    <tr>
+                      <th>Model Adı</th>
+                      <th>Durum</th>
+                      <th>Kalan Soğuma</th>
+                      <th>Başarılı (200 OK)</th>
+                      <th>Kota Hatası (429)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="telemetry-model-table-sub"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Performans Metrikleri -->
+            <div class="stats-cards-grid" style="margin-bottom:18px;">
+              <div class="card stat-card">
+                <div class="stat-val" id="stat-avg-chapter-duration-sub">0.0s</div>
+                <div class="stat-lbl">Ortalama Bölüm Süresi</div>
+              </div>
+              <div class="card stat-card">
+                <div class="stat-val" id="stat-avg-wait-sec-sub">0.0s</div>
+                <div class="stat-lbl">Ortalama Kota Beklemesi</div>
+              </div>
+              <div class="card stat-card">
+                <div class="stat-val" id="stat-last-chapter-duration-sub">0.0s</div>
+                <div class="stat-lbl">Son Çevrilen Bölüm Süresi</div>
+              </div>
+              <div class="card stat-card">
+                <div class="stat-val" id="stat-success-rate-sub">%100</div>
+                <div class="stat-lbl">Gemini Başarı Oranı</div>
+              </div>
+            </div>
+
+            <!-- Canlı Adım Logları Konsolu -->
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h4 style="font-size:13px;margin:0;color:var(--accent-hover);">📋 Canlı Çeviri Adımları (Son 200 İstek)</h4>
+                <button class="btn btn-secondary btn-sm" id="btn-telemetry-copy-sub" style="font-size:11px;padding:3px 8px;">📋 Kopyala</button>
+              </div>
+              <div class="telemetry-log-console">
+                <table class="telemetry-log-table">
+                  <thead>
+                    <tr>
+                      <th>Zaman</th>
+                      <th>Novel &amp; Bölüm</th>
+                      <th>Aşama</th>
+                      <th>Model</th>
+                      <th>Durum</th>
+                      <th>Süre</th>
+                      <th>Bekleme</th>
+                      <th>Detay</th>
+                    </tr>
+                  </thead>
+                  <tbody id="telemetry-log-table-sub"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-subpage" id="sub-temalar">
+          <div class="card setting-card">
+            <div class="setting-header-group" style="margin-bottom: 18px;">
+              <h3>🎨 Arayüz Tasarım Teması</h3>
+            </div>
+
+            <div class="theme-cards-grid" id="app-theme-selector">
+              <div class="theme-card active" data-theme-id="purple">
+                <div class="theme-preview purple-preview"></div>
+                <div class="theme-info">
+                  <strong>Neon Mor</strong>
+                  <span>Cyber Midnight</span>
+                </div>
+              </div>
+              <div class="theme-card" data-theme-id="cyan">
+                <div class="theme-preview cyan-preview"></div>
+                <div class="theme-info">
+                  <strong>Siber Camgöbeği</strong>
+                  <span>Cyber Cyan</span>
+                </div>
+              </div>
+              <div class="theme-card" data-theme-id="oled">
+                <div class="theme-preview oled-preview"></div>
+                <div class="theme-info">
+                  <strong>OLED Siyah</strong>
+                  <span>True Deep Black</span>
+                </div>
+              </div>
+              <div class="theme-card" data-theme-id="emerald">
+                <div class="theme-preview emerald-preview"></div>
+                <div class="theme-info">
+                  <strong>Zümrüt Yeşili</strong>
+                  <span>Spotify Green</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card setting-card" style="margin-top: 18px;">
+            <div class="setting-header-group" style="margin-bottom: 16px;">
+              <h3>🌌 Arka Plan Ambiyansı & Dokusu</h3>
+            </div>
+
+            <div class="bg-style-grid" id="bg-style-selector">
+              <div class="bg-style-card" data-bg-style="none">
+                <div class="bg-style-preview preview-bg-none">
+                  <span class="bg-preview-icon">🌑</span>
+                </div>
+                <div class="bg-style-info">
+                  <strong>Sade / Boş</strong>
+                  <span>Düz koyu arka plan</span>
+                </div>
+              </div>
+
+              <div class="bg-style-card active" data-bg-style="aurora">
+                <div class="bg-style-preview preview-bg-aurora">
+                  <span class="bg-preview-icon">✨</span>
+                </div>
+                <div class="bg-style-info">
+                  <strong>Siber Aurora</strong>
+                  <span>Temaya duyarlı parıltı</span>
+                </div>
+              </div>
+
+              <div class="bg-style-card" data-bg-style="hologram">
+                <div class="bg-style-preview preview-bg-hologram">
+                  <span class="bg-preview-icon">📖</span>
+                </div>
+                <div class="bg-style-info">
+                  <strong>Siber Dalga & Hologram</strong>
+                  <span>Hologram su damgası</span>
+                </div>
+              </div>
+
+              <div class="bg-style-card" data-bg-style="grid">
+                <div class="bg-style-preview preview-bg-grid">
+                  <span class="bg-preview-icon">🕸️</span>
+                </div>
+                <div class="bg-style-info">
+                  <strong>Siber Izgara</strong>
+                  <span>Geometrik matris dokusu</span>
+                </div>
+              </div>
+
+              <div class="bg-style-card" data-bg-style="custom">
+                <div class="bg-style-preview preview-bg-custom" id="preview-box-custom">
+                  <span class="bg-preview-icon">🖼️</span>
+                </div>
+                <div class="bg-style-info">
+                  <strong>Özel Duvar Kağıdı</strong>
+                  <span>Bilgisayardan görsel</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="custom-wallpaper-panel">
+              <div class="wallpaper-actions-row">
+                <div class="wallpaper-file-info">
+                  <span class="wallpaper-label">🖼️ Özel Görsel:</span>
+                  <span class="wallpaper-path-text" id="bg-custom-path-label">Seçilmedi</span>
+                </div>
+                <div class="wallpaper-btns">
+                  <button class="btn btn-primary btn-sm" id="btn-select-bg-image">📁 Görsel Seç</button>
+                  <button class="btn btn-secondary btn-sm" id="btn-clear-bg-image">🗑️ Kaldır</button>
+                </div>
+              </div>
+
+              <div class="wallpaper-sliders-row">
+                <div class="wallpaper-slider-group">
+                  <label>Yoğunluk (Opaklık): <strong id="bg-opacity-val">22%</strong></label>
+                  <input type="range" id="slider-bg-opacity" class="seek-slider" min="5" max="75" value="22" />
+                </div>
+                <div class="wallpaper-slider-group">
+                  <label>Bulanıklık (Blur): <strong id="bg-blur-val">4px</strong></label>
+                  <input type="range" id="slider-bg-blur" class="seek-slider" min="0" max="25" value="4" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-subpage" id="sub-genel">
+          <div class="card setting-card">
+            <h3>📁 Novel Kütüphane Dizini (`Revs_Novel_Library`)</h3>
+            <div class="folder-select-box" style="margin-top:10px;">
+              <input type="text" id="inp-setting-libdir" readonly />
+              <button class="btn btn-secondary" id="btn-change-libdir">Değiştir</button>
+              <button class="btn btn-secondary" id="btn-open-libdir">Aç</button>
+            </div>
+
+            <h3 style="margin-top:20px;">☁️ Masaüstü "bağlı drive" Yedekleme</h3>
+            <div class="folder-select-box" style="margin-top:10px;">
+              <input type="text" id="inp-setting-drivedir" readonly />
+              <button class="btn btn-secondary" id="btn-change-drivedir">Seç</button>
+              <button class="btn btn-primary" id="btn-sync-desktop-drive">☁️ Tüm Kütüphaneyi Drive'a Yedekle</button>
+            </div>
+
+            <div class="form-group" style="margin-top:18px;">
+              <label style="display:block;margin-bottom:6px;">⚡ Eşzamanlı Bölüm İndirme Sayısı:</label>
+              <select id="sel-setting-concurrency" class="form-control" style="max-width:240px;">
+                <option value="1">1 Bölüm</option>
+                <option value="2" selected>2 Bölüm (Önerilen)</option>
+                <option value="3">3 Bölüm</option>
+                <option value="5">5 Bölüm</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-subpage" id="sub-mobil">
+          <div class="card setting-card">
+            <h3>📱 Mobil Uygulama Senkronizasyonu (Wi-Fi / LAN)</h3>
+            <p style="font-size:13px;color:var(--text-muted);margin:8px 0 16px 0;line-height:1.5;">
+              Masaüstündeki tüm novel kütüphanenizi, indirdiğiniz bölümleri ve Türkçe çevirileri telefonunuza aktarmak için:
+            </p>
+
+            <div class="lan-sync-card">
+              <div class="lan-sync-label">Bağlantı Adresiniz:</div>
+              <div class="lan-sync-row">
+                <input type="text" id="inp-lan-server-url" readonly class="lan-sync-input" value="http://192.168.1.X:8088" />
+                <button class="btn btn-primary" id="btn-copy-lan-url">📋 Kopyala</button>
+              </div>
+            </div>
+
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">
+              <strong>Nasıl Kullanılır?</strong>
+              <ol style="margin:8px 0 0 18px;padding:0;">
+                <li>Bilgisayarınız ile telefonunuzun <strong>aynı Wi-Fi ağına</strong> bağlı olduğundan emin olun.</li>
+                <li>Masaüstü Revs Novel uygulamasının açık olması yeterlidir (sunucu arka planda otomatik çalışır).</li>
+                <li>Telefondaki mobil uygulamadan <strong>Ayarlar ⚙️ &gt; Veri & Masaüstü Senkronizasyonu</strong> bölümüne yukarıdaki adresi yazıp <strong>"Bağlan &amp; Senkronize Et"</strong> butonuna dokunun.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-subpage" id="sub-discord">
+          <div class="card setting-card">
+            <h3>🎮 Discord Rich Presence</h3>
+            <div style="margin-top:14px;">
+              <label class="switch-container">
+                <input type="checkbox" id="chk-discord-enabled" checked />
+                <span class="switch-slider"></span>
+                <span class="switch-label">Discord Entegrasyonunu Etkinleştir</span>
+              </label>
+            </div>
+            <div class="folder-select-box" style="margin-top:14px;">
+              <input type="text" id="inp-discord-cid" placeholder="Discord Client ID" />
+              <button class="btn btn-secondary" id="btn-test-discord">Test Et</button>
+              <button class="btn btn-secondary" id="btn-reset-discord">Sıfırla</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Alt Sabit Okuma Çubuğu -->
+  <footer class="now-playing-bar" id="bottom-reading-bar">
+    <div class="brb-left" id="brb-novel-click">
+      <div class="brb-cover" id="brb-cover">
+        <img src="app_icon.png" alt="Kapak" id="np-thumb" class="brand-logo" />
+      </div>
+      <div class="brb-info">
+        <div class="brb-novel-title" id="brb-novel-title">Külleriyle Doğan Hükümdar</div>
+        <div class="brb-chapter-title" id="brb-chapter-title">Bölüm 2: Üç Yüz Yıl Önceki Sabah</div>
+      </div>
+    </div>
+
+    <div class="brb-center">
+      <div class="brb-controls">
+        <button class="btn-sm" id="btn-brb-prev">⏮ Önceki</button>
+        <button class="btn btn-primary btn-sm" id="btn-brb-open-reader">📖 Okuyucu</button>
+        <button class="btn-sm" id="btn-brb-next">Sonraki ⏭</button>
+      </div>
+      <div class="brb-progress-row">
+        <span id="brb-pct-label">%0</span>
+        <div class="brb-progress-track">
+          <div class="brb-progress-fill" id="brb-progress-fill" style="width: 0%;"></div>
+        </div>
+        <span id="brb-ch-counter">Bölüm 2 / 7</span>
+      </div>
+    </div>
+
+    <div class="brb-right">
+      <span class="brb-theme-label">Kağıt:</span>
+      <select id="brb-quick-rtheme" class="form-control" style="max-width:165px;padding:6px 10px;">
+        <option value="app-theme">✨ Stüdyo Teması</option>
+        <option value="oled-night">🌑 Gece OLED</option>
+        <option value="sepia">📜 Antik Sepya</option>
+        <option value="slate">🌌 Koyu Arduvaz</option>
+        <option value="cyber-purple">🔮 Siber Loş</option>
+        <option value="forest">🌲 Orman Yeşili</option>
+        <option value="ivory">☀️ Gündüz Fildişi</option>
+      </select>
+    </div>
+  </footer>
+
+  <!-- Modal -->
+  <div class="modal-backdrop hidden" id="modal-custom-novel">
+    <div class="modal-card" style="width:620px;max-width:94vw;">
+      <div class="modal-header">
+        <h3 id="modal-custom-title">Modal</h3>
+        <button class="btn-icon" id="btn-close-custom-modal">✕</button>
+      </div>
+      <div class="modal-body" id="modal-custom-body">
+        <button id="btn-mdl-reset-glossary" class="hidden"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ÇEVİRİ KALİTE DENETÇİSİ & OTOMATİK ONARIM (QA) MODALI ==================== -->
+  <div class="modal-backdrop hidden" id="modal-qa-scanner">
+    <div class="modal-card" style="width: 1000px; max-width: 96vw; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3 id="modal-qa-title">🔍 Çeviri Kalite Denetçisi ve Otomatik Onarım</h3>
+        <button class="btn-icon" id="btn-close-qa-modal">✕</button>
+      </div>
+      <div class="modal-body" style="overflow-y: auto; flex: 1; padding-right: 6px;">
+        
+        <!-- Üst Özet Metrik Kartları -->
+        <div class="qa-stats-grid">
+          <div class="card qa-stat-card">
+            <div class="qa-stat-icon">📚</div>
+            <div class="qa-stat-info">
+              <div class="qa-stat-val" id="qa-stat-total">0</div>
+              <div class="qa-stat-lbl">Toplam Çevrilen</div>
+            </div>
+          </div>
+          <div class="card qa-stat-card qa-stat-clean">
+            <div class="qa-stat-icon">🟢</div>
+            <div class="qa-stat-info">
+              <div class="qa-stat-val" id="qa-stat-clean">0</div>
+              <div class="qa-stat-lbl">Kusursuz Bölüm</div>
+            </div>
+          </div>
+          <div class="card qa-stat-card qa-stat-level1">
+            <div class="qa-stat-icon">⚡</div>
+            <div class="qa-stat-info">
+              <div class="qa-stat-val" id="qa-stat-level1">0</div>
+              <div class="qa-stat-lbl">Otomatik Onarılabilir</div>
+            </div>
+          </div>
+          <div class="card qa-stat-card qa-stat-level2">
+            <div class="qa-stat-icon">🟠</div>
+            <div class="qa-stat-info">
+              <div class="qa-stat-val" id="qa-stat-level2">0</div>
+              <div class="qa-stat-lbl">Yeniden Çeviri Gerekli</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ana Aksiyon Butonları -->
+        <div class="qa-actions-row">
+          <div class="qa-actions-left">
+            <button class="btn btn-primary" id="btn-qa-auto-heal">
+              ⚡ Seviye 1 Onar (0 Kota)
+            </button>
+            <button class="btn btn-secondary" id="btn-qa-repair-paragraphs">
+              🩹 Hatalı Paragrafları Onar (AI) (<span id="qa-repairable-count-badge">0</span>)
+            </button>
+            <button class="btn btn-warning" id="btn-qa-retranslate-heavy">
+              🔄 Ağır Hatalıları Yeniden Çevir (<span id="qa-heavy-count-badge">0</span>)
+            </button>
+            <button class="btn btn-primary" id="btn-qa-deep-ai-audit" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;" title="Tüm noveli Gemini/Antigravity CLI ile bölüm bölüm denetler, ince hata önerilerini listeler ve onayladıklarınızı uygular">
+              🧠 AI Detaylı Tarama (CLI)
+            </button>
+          </div>
+          <div class="qa-actions-right">
+            <button class="btn btn-secondary btn-sm" id="btn-qa-rescan">🔄 Yeniden Tara</button>
+          </div>
+        </div>
+
+        <div id="qa-status-banner" class="qa-status-banner hidden"></div>
+
+        <!-- Tüm Novel Derin AI Denetimi Paneli (CLI / API) -->
+        <div id="qa-deep-audit-panel" class="card hidden" style="margin:10px 0 14px 0;padding:14px;border:1px solid rgba(139,92,246,0.45);background:rgba(99,102,241,0.06);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <div>
+              <h4 style="margin:0;font-size:14px;font-weight:700;">🧠 Tüm Novel Derin AI Denetimi (İnce Hata &amp; Öneri Tarayıcı)</h4>
+              <small style="color:var(--text-muted);">Çevrilmiş bölümleri orijinal metin ve kavram defteriyle karşılaştırarak ince hataları yakalar; yalnızca onayladığınız değişiklikleri uygular.</small>
+            </div>
+            <button class="btn-icon" id="btn-close-deep-audit-panel" title="Paneli Gizle">✕</button>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <select id="sel-deep-audit-engine" class="form-control" style="min-width:285px;max-width:320px;padding:6px 10px;font-size:12.5px;">
+              <option value="cli">⚡ Gemini / Antigravity CLI (Önerilen)</option>
+              <option value="auto">☁️ Otomatik (CLI + Gemini API)</option>
+            </select>
+            <input type="number" id="inp-deep-audit-start" class="form-control" placeholder="Başlangıç Bölüm (tümü)" style="min-width:190px;max-width:215px;padding:6px 10px;font-size:12.5px;" min="1" />
+            <input type="number" id="inp-deep-audit-end" class="form-control" placeholder="Bitiş Bölüm (tümü)" style="min-width:170px;max-width:195px;padding:6px 10px;font-size:12.5px;" min="1" />
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px;color:var(--text-muted);cursor:pointer;">
+              <input type="checkbox" id="chk-deep-audit-skip" checked /> Tarananları atla (devam et)
+            </label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <button class="btn btn-primary btn-sm" id="btn-deep-audit-start">🚀 AI Taramasını Başlat</button>
+            <button class="btn btn-warning btn-sm hidden" id="btn-deep-audit-stop">⏹️ Durdur</button>
+            <button class="btn btn-secondary btn-sm" id="btn-deep-audit-accept-all">✅ Tüm Bekleyenleri Uygula</button>
+            <button class="btn btn-secondary btn-sm" id="btn-deep-audit-clear" style="color:var(--danger,#ef4444);">🧹 Raporu Sıfırla</button>
+            <span id="deep-audit-progress-text" style="font-size:12px;color:var(--text-muted);margin-left:auto;"></span>
+          </div>
+
+          <div id="deep-audit-filter-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="btn btn-sm btn-primary deep-audit-filter-btn" data-dfilter="pending">⏳ Bekleyenler</button>
+            <button class="btn btn-sm btn-secondary deep-audit-filter-btn" data-dfilter="all">📋 Tümü</button>
+            <button class="btn btn-sm btn-secondary deep-audit-filter-btn" data-dfilter="TERİM">📘 Terim/Özel İsim</button>
+            <button class="btn btn-sm btn-secondary deep-audit-filter-btn" data-dfilter="ÇEVİRİLMEMİŞ">🌐 Çevrilmemiş</button>
+            <button class="btn btn-sm btn-secondary deep-audit-filter-btn" data-dfilter="applied">✅ Uygulananlar</button>
+          </div>
+
+          <div id="deep-audit-suggestions-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- Sekmeler & Filtreleme -->
+        <div class="qa-findings-header">
+          <h4 style="margin:0; font-size:14px; font-weight:700;">📋 Detaylı Kalite Bulguları</h4>
+          <div class="qa-filter-tabs">
+            <button class="qa-tab-btn active" data-filter="all">Tümü (<span id="qa-cnt-all">0</span>)</button>
+            <button class="qa-tab-btn" data-filter="level2">Ağır Hatalar (<span id="qa-cnt-l2">0</span>)</button>
+            <button class="qa-tab-btn" data-filter="level1">Otomatik Onarılabilir (<span id="qa-cnt-l1">0</span>)</button>
+            <button class="qa-tab-btn" data-filter="clean">Kusursuz (<span id="qa-cnt-clean">0</span>)</button>
+          </div>
+        </div>
+
+        <!-- Bulgu Listesi Kartları -->
+        <div id="qa-findings-list" class="qa-findings-container"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

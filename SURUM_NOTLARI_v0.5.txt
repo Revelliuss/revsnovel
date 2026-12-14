@@ -1,0 +1,22 @@
+======================================================================
+   REVS NOVEL STUDIO v0.5 MASTER EDITION - SURUM NOTLARI
+======================================================================
+
+Surum: v0.5 (Gemini 3.8 Flash Oto-Kesif, Ceviri Motoru Onarimi & Sifir Pop-up)
+Tarih: 18 Ekim 2026
+
+1. GEMINI API HTTP 404 COZUMU (gemini-3.8-flash & Auto-Discovery):
+   - "models/gemini-2.5-flash is no longer available" hatasi giderildi;
+     varsayilan model "gemini-3.8-flash" yapildi ve eski ayarlardan otomatik
+     yukseltme eklendi.
+   - "call_gemini_json" icine hata mesajindan model yakalayici ve
+     "/v1beta/models" otomatik model kesfedici eklendi.
+
+2. APISIZ VE APILI CEVIRININ INGILIZCE KALMASI SORUNU COZULDU:
+   - "Bolum 1: Webnovel..." basligindaki Turkce onek ve sozluk kelimeleri
+     yuzunden "sl=auto" parametresinin metni Turkce sanip atlamasi sorunu
+     acik kaynak dil kodu ("sl=en") ve yer tutucu ("ZXGLOSS") ile cozuldu.
+
+3. TARAYICI POP-UP'LARI ("127.0.0.1:48850 sunu diyor:") KALDIRILDI:
+   - Tum yerel "prompt()" ve "confirm()" cagrilari kaldirildi; yer imi
+     tek tikla kaydedilir, silme islemleri uygulama ici modern modal kullanir.
