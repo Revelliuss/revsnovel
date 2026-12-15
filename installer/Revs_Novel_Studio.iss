@@ -7,7 +7,7 @@
 ; =============================================================================
 
 #define MyAppName "Revs Novel Studio"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "0.9.1"
 #define MyAppPublisher "Revs Studio"
 #define MyAppExeName "Revs_Novel_Studio.exe"
 #define MyAppId "{{5B9C2D41-7E18-4A63-9F20-3D4E8120A702}"

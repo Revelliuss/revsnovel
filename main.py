@@ -479,7 +479,7 @@ except ImportError:
 # ==================== KLASÖR VE KONFİGÜRASYON YAPISI ====================
 APP_ID = "revs_novel_studio"
 APP_NAME = "Revs Novel Studio"
-APP_VERSION = "0.9"
+APP_VERSION = "0.9.1"
 APP_TITLE = "Revs Novel Studio v0.9 — Master Edition"
 
 USER_PROFILE = os.environ.get("USERPROFILE", os.path.expanduser("~"))
