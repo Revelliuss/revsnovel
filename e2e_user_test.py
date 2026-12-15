@@ -253,6 +253,8 @@ def run_all_e2e_tests():
             "discord_enabled": False,
             "auto_translate_on_download": "none",
             "allow_fallback_translate": False,
+            "language": "tr",
+            "translation_target_lang": "Türkçe",
             "theme": "purple",
             "bg_style": "aurora",
             "reader_theme": "app-theme",
@@ -1332,6 +1334,133 @@ def run_all_e2e_tests():
                 notes.append(f"Araçlar 2560x1440 yatay taşma: {ov_2k_tools['overflowPx']}px")
 
             run_scenario("S9_ToolsTab", "Araçlar Sekmesi (Sözlük Temizleyici, Bul & Güncelle, Laboratuvar)", scenario_9_tools_tab)
+
+            # -----------------------------------------------------------------
+            # SENARYO 10: İngilizce (en) Arayüz Modu & Serbest Çeviri Hedef Dili
+            # -----------------------------------------------------------------
+            def scenario_10_english_i18n_and_custom_target(notes):
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.click("#btn-sidebar-settings-gear")
+                page.wait_for_selector("#tab-ayarlar.active", timeout=5000)
+                page.click('[data-settings-sub="sub-ceviri"]')
+                page.wait_for_selector("#sub-ceviri.active", timeout=4000)
+
+                # 1) Arayüz dilini sayfa yenilemeden İngilizceye ('en') geçir
+                page.select_option("#sel-ui-language", "en")
+                page.wait_for_timeout(300)
+                html_lang = page.evaluate("() => document.documentElement.getAttribute('lang')")
+                assert html_lang == "en", f"Arayüz dili 'en' olmadı: {html_lang}"
+
+                # 2) Çeviri hedef dilini bağımsız olarak serbest özel dil ('Italiano') yap
+                page.select_option("#sel-translation-target-lang", "__custom__")
+                page.wait_for_selector("#inp-translation-target-custom:not(.hidden)", timeout=4000)
+                page.fill("#inp-translation-target-custom", "Italiano")
+                page.locator("#inp-translation-target-custom").dispatch_event("change")
+                page.wait_for_timeout(350)
+
+                saved_s = api.get_settings()
+                assert saved_s.get("language") == "en", f"Kaydedilen language 'en' değil: {saved_s.get('language')}"
+                assert saved_s.get("translation_target_lang") == "Italiano", (
+                    f"Serbest hedef dil kaydedilmedi: {saved_s.get('translation_target_lang')}"
+                )
+                notes.append("Arayüz dili='en' ve bağımsız serbest çeviri hedef dili='Italiano' kaydedildi.")
+
+                # Görünür arayüz kromunda (dil isimleri ve roman içerikleri hariç) 0 Türkçe harf kontrolü
+                def _find_visible_tr_chrome_leaks(label):
+                    return page.evaluate("""() => {
+                        const TR_RE = /[çğıöşüÇĞİÖŞÜ]/;
+                        const IGNORE_WORDS = /Türkçe|Español|Français|Русский|日本語|Português/g;
+                        const SKIP_CLOSEST = [
+                            '#library-novels-container .nc-title',
+                            '#library-novels-container .nc-author',
+                            '#explore-novels-grid',
+                            '#probe-chapters-list',
+                            '#probe-title',
+                            '#probe-author',
+                            '#probe-synopsis',
+                            '#scc-novel-title',
+                            '#brb-novel-title',
+                            '#brb-chapter-title',
+                            '#header-reading-text',
+                            '#bookmarks-list-container .compact-item',
+                            '#reading-history-container .compact-item',
+                            '#tools-io-selected-novel-name',
+                            '#sel-tools-novel',
+                            '#sel-translation-target-lang',
+                            '#sel-ui-language',
+                            '#toast-container',
+                            '#model-stats-summary',
+                            '#tools-glossary-meta',
+                            '#tools-lab-status',
+                            '#tools-lab-results',
+                            '#tools-bloat-list',
+                            '#tools-dupes-list',
+                            '#tools-conflicts-list',
+                            '#tools-replace-preview-box',
+                            '#telemetry-model-table-sub',
+                            '#telemetry-log-table-sub',
+                            'select option'
+                        ].join(',');
+                        const leaks = [];
+                        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                        let node;
+                        while ((node = walker.nextNode())) {
+                            const raw = (node.nodeValue || '').trim();
+                            if (!raw) continue;
+                            const el = node.parentElement;
+                            if (!el) continue;
+                            if (el.closest('script,style,datalist,option')) continue;
+                            if (el.closest(SKIP_CLOSEST)) continue;
+                            const st = window.getComputedStyle(el);
+                            if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                            const rect = el.getBoundingClientRect();
+                            if (rect.width <= 0 || rect.height <= 0) continue;
+                            const cleaned = raw.replace(IGNORE_WORDS, '');
+                            if (TR_RE.test(cleaned)) {
+                                leaks.push({ tag: el.tagName, id: el.id || '', text: cleaned.slice(0, 80) });
+                            }
+                        }
+                        return leaks;
+                    }""")
+
+                # 1280x800 ekranlarda taşma (0px) + sıfır çevrilmemiş Türkçe karakter kontrolü
+                checks_1280 = [
+                    ("S10_EN_Settings_AI_1280", lambda: page.click('[data-settings-sub="sub-ceviri"]')),
+                    ("S10_EN_Settings_Themes_1280", lambda: page.click('[data-settings-sub="sub-temalar"]')),
+                    ("S10_EN_Settings_General_1280", lambda: page.click('[data-settings-sub="sub-genel"]')),
+                    ("S10_EN_Settings_Mobile_1280", lambda: page.click('[data-settings-sub="sub-mobil"]')),
+                    ("S10_EN_Library_1280", lambda: page.click("#nav-btn-kutuphane")),
+                    ("S10_EN_Downloader_1280", lambda: page.click("#nav-btn-indirici")),
+                    ("S10_EN_Queue_1280", lambda: page.click("#nav-btn-kuyruk")),
+                    ("S10_EN_Bookmarks_1280", lambda: page.click("#nav-btn-yerimleri")),
+                    ("S10_EN_Tools_1280", lambda: page.click("#nav-btn-araclar")),
+                ]
+                for lbl, act in checks_1280:
+                    act()
+                    page.wait_for_timeout(220)
+                    ov = check_horizontal_overflow(page, lbl, recorder)
+                    assert ov["overflowPx"] == 0, f"{lbl} yatay taşma: {ov}"
+                    leaks = _find_visible_tr_chrome_leaks(lbl)
+                    assert len(leaks) == 0, f"{lbl} İngilizce modda çevrilmemiş Türkçe metin bulundu: {leaks[:8]}"
+                shots_taken.append(save_shot(page, "10_en_settings_1280.png"))
+
+                # 2560x1440 (2K) İngilizce mod taşma kontrolü
+                page.set_viewport_size({"width": 2560, "height": 1440})
+                page.click("#btn-sidebar-settings-gear")
+                page.wait_for_selector("#tab-ayarlar.active", timeout=4000)
+                page.click('[data-settings-sub="sub-ceviri"]')
+                page.wait_for_timeout(250)
+                ov_2k_en_set = check_horizontal_overflow(page, "S10_EN_Settings_2560", recorder)
+                assert ov_2k_en_set["overflowPx"] == 0, f"EN Ayarlar 2560x1440 taşma: {ov_2k_en_set}"
+                shots_taken.append(save_shot(page, "10_en_settings_2560.png"))
+
+                page.click("#nav-btn-kutuphane")
+                page.wait_for_timeout(220)
+                ov_2k_en_lib = check_horizontal_overflow(page, "S10_EN_Library_2560", recorder)
+                assert ov_2k_en_lib["overflowPx"] == 0, f"EN Kütüphane 2560x1440 taşma: {ov_2k_en_lib}"
+                notes.append("İngilizce (en) arayüz 1280x800 & 2560x1440 ekranlarda 0px taşma ve 0 çevrilmemiş Türkçe karakterle doğrulandı.")
+
+            run_scenario("S10_EnglishI18n", "İngilizce (en) Arayüz Modu & Serbest Çeviri Hedef Dili", scenario_10_english_i18n_and_custom_target)
 
             browser.close()
 

@@ -34,10 +34,34 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+LanguageDetectionMethod=uilanguage
+ShowLanguageDialog=no
 
 [Languages]
-Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[CustomMessages]
+english.UninstallApp=Uninstall {#MyAppName}
+turkish.UninstallApp={#MyAppName} Kaldır
+english.LaunchApp=Launch {#MyAppName}
+turkish.LaunchApp={#MyAppName} uygulamasını başlat
+english.LibPageTitle=Novel Library Folder
+turkish.LibPageTitle=Novel Kütüphanesi Klasörü
+english.LibPageSub=Choose where downloaded and translated novels will be stored.
+turkish.LibPageSub=İndirilen ve çevrilen novellerin saklanacağı klasörü seçin.
+english.LibPageDesc=The default folder is set to C:\Revs_Library\Novels. You can choose another drive (e.g. D:\Revs_Library\Novels) if preferred.
+turkish.LibPageDesc=Varsayılan klasör C:\Revs_Library\Novels olarak ayarlanmıştır. İsterseniz başka bir sürücü (ör. D:\Revs_Library\Novels) seçebilirsiniz.
+english.LibDirPrompt=Library Folder:
+turkish.LibDirPrompt=Kütüphane Klasörü:
+english.DlPageTitle=Downloading Required Components
+turkish.DlPageTitle=Gerekli Bileşenler İndiriliyor
+english.DlPageSub=Microsoft Edge WebView2 Runtime is missing; downloading automatically...
+turkish.DlPageSub=Microsoft Edge WebView2 Runtime eksik; otomatik olarak indiriliyor...
+english.Wv2FailedTitle=Microsoft Edge WebView2 Runtime could not be downloaded (offline or network blocked):
+turkish.Wv2FailedTitle=Microsoft Edge WebView2 Runtime indirilemedi (çevrimdışı ortam veya ağ engeli):
+english.Wv2ContinueAsk=Do you want to continue installation without WebView2? (You can install Microsoft WebView2 Runtime later.)
+turkish.Wv2ContinueAsk=Kuruluma WebView2 olmadan devam etmek ister misiniz? (Daha sonra Microsoft WebView2 Runtime kurabilirsiniz.)
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -58,11 +82,11 @@ Source: "..\dist\Revs_Novel_Studio\*"; DestDir: "{app}"; Flags: ignoreversion re
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\{#MyAppName} Kaldır"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:UninstallApp}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{#MyAppName} uygulamasını başlat"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: files; Name: "{app}\installed_mode.flag"
@@ -135,18 +159,18 @@ procedure InitializeWizard();
 begin
   LibraryDirPage := CreateInputDirPage(
     wpSelectDir,
-    'Novel Kütüphanesi Klasörü',
-    'İndirilen ve çevrilen novellerin saklanacağı klasörü seçin.',
-    'Varsayılan klasör C:\Revs_Library\Novels olarak ayarlanmıştır. İsterseniz başka bir sürücü (ör. D:\Revs_Library\Novels) seçebilirsiniz.',
+    ExpandConstant('{cm:LibPageTitle}'),
+    ExpandConstant('{cm:LibPageSub}'),
+    ExpandConstant('{cm:LibPageDesc}'),
     False,
     'Novels'
   );
-  LibraryDirPage.Add('Kütüphane Klasörü:');
+  LibraryDirPage.Add(ExpandConstant('{cm:LibDirPrompt}'));
   LibraryDirPage.Values[0] := 'C:\Revs_Library\Novels';
 
   DownloadPage := CreateDownloadPage(
-    'Gerekli Bileşenler İndiriliyor',
-    'Microsoft Edge WebView2 Runtime eksik; otomatik olarak indiriliyor...',
+    ExpandConstant('{cm:DlPageTitle}'),
+    ExpandConstant('{cm:DlPageSub}'),
     @OnDownloadProgress
   );
 end;
@@ -178,9 +202,9 @@ begin
           if not WizardSilent then
           begin
             Answer := MsgBox(
-              'Microsoft Edge WebView2 Runtime indirilemedi (çevrimdışı ortam veya ağ engeli):' + #13#10 +
+              ExpandConstant('{cm:Wv2FailedTitle}') + #13#10 +
               GetExceptionMessage + #13#10#13#10 +
-              'Kuruluma WebView2 olmadan devam etmek ister misiniz? (Daha sonra Microsoft WebView2 Runtime kurabilirsiniz.)',
+              ExpandConstant('{cm:Wv2ContinueAsk}'),
               mbConfirmation,
               MB_YESNO
             );

@@ -486,10 +486,170 @@ USER_PROFILE = os.environ.get("USERPROFILE", os.path.expanduser("~"))
 PROGRAM_FILES_ROOT = os.environ.get("ProgramFiles", r"C:\Program Files")
 PROGRAM_DATA_ROOT = os.environ.get("ProgramData", r"C:\ProgramData")
 REVS_PROGRAMDATA_ROOT = os.path.join(PROGRAM_DATA_ROOT, "Revs")
+REVS_ECOSYSTEM_PREFS_FILE = os.path.join(REVS_PROGRAMDATA_ROOT, "ecosystem_prefs.json")
 INSTALLED_DATA_DIR = os.path.join(REVS_PROGRAMDATA_ROOT, "NovelStudio")
 INSTALLED_MANIFEST_FILE = os.path.join(REVS_PROGRAMDATA_ROOT, "installed", "revs_novel_studio.json")
 INSTALLED_APP_DIR = os.path.join(PROGRAM_FILES_ROOT, "Revs", "Revs_Novel_Studio")
 DEFAULT_INSTALLED_LIBRARY_DIR = r"C:\Revs_Library\Novels"
+
+DEFAULT_SETTINGS = {
+    "language": "auto",
+    "translation_target_lang": "Türkçe",
+    "theme": "purple",
+    "bg_style": "aurora",
+    "gemini_model": "gemini-flash-lite-latest",
+    "cli_model": "auto",
+    "cli_effort": "",
+}
+
+
+def resolve_effective_language(lang_pref="auto"):
+    """
+    Revs Ekosistemi ortak arayüz dili çözümleyici:
+    - 'tr' veya 'en' doğrudan döner.
+    - 'auto' modunda önce REVS_ECOSYSTEM_PREFS_FILE (C:\\ProgramData\\Revs\\ecosystem_prefs.json)
+      içindeki effective_language alanına bakar; yoksa Windows UI dilini
+      (GetUserDefaultUILanguage(), lcid & 0x3FF == 0x1F -> 'tr', aksi hâlde 'en') algılar.
+    """
+    pref = str(lang_pref or "auto").strip().lower()
+    if pref in ("tr", "en"):
+        return pref
+
+    prefs_path = REVS_ECOSYSTEM_PREFS_FILE
+    if prefs_path and os.path.isfile(prefs_path):
+        try:
+            with open(prefs_path, "r", encoding="utf-8") as pf:
+                pdata = json.load(pf)
+            if isinstance(pdata, dict):
+                eff = str(pdata.get("effective_language") or "").strip().lower()
+                if eff in ("tr", "en"):
+                    return eff
+        except Exception:
+            pass
+
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            lcid = int(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+            return "tr" if (lcid & 0x3FF) == 0x1F else "en"
+        except Exception:
+            pass
+
+    try:
+        import locale
+        loc = (locale.getlocale()[0] or "").lower()
+        if loc.startswith("tr"):
+            return "tr"
+    except Exception:
+        pass
+    return "en"
+
+
+def is_turkish_target(target_lang):
+    """Hedef çeviri dili Türkçe ise True döner (Katman 1 altın standart koruması)."""
+    val = str(target_lang or "").strip().lower()
+    return val in ("türkçe", "turkce", "turkish", "tr", "tr-tr")
+
+
+def is_original_target(target_lang):
+    """Hedef dil 'original' (çeviri kapalı / orijinal geçiş) ise True döner."""
+    val = str(target_lang or "").strip().lower()
+    return val in ("original", "orig", "orijinal", "off", "none", "disabled")
+
+
+_KNOWN_TARGET_LANG_META = {
+    "tr": ("tr", "Türkçe", "tr", ""),
+    "türkçe": ("tr", "Türkçe", "tr", ""),
+    "turkce": ("tr", "Türkçe", "tr", ""),
+    "turkish": ("tr", "Türkçe", "tr", ""),
+    "en": ("en", "English", "en", "english"),
+    "english": ("en", "English", "en", "english"),
+    "ingilizce": ("en", "English", "en", "english"),
+    "de": ("deutsch", "Deutsch", "de", "deutsch"),
+    "deutsch": ("deutsch", "Deutsch", "de", "deutsch"),
+    "german": ("deutsch", "Deutsch", "de", "deutsch"),
+    "almanca": ("deutsch", "Deutsch", "de", "deutsch"),
+    "es": ("espanol", "Español", "es", "espanol"),
+    "español": ("espanol", "Español", "es", "espanol"),
+    "espanol": ("espanol", "Español", "es", "espanol"),
+    "spanish": ("espanol", "Español", "es", "espanol"),
+    "ispanyolca": ("espanol", "Español", "es", "espanol"),
+    "fr": ("francais", "Français", "fr", "francais"),
+    "français": ("francais", "Français", "fr", "francais"),
+    "francais": ("francais", "Français", "fr", "francais"),
+    "french": ("francais", "Français", "fr", "francais"),
+    "fransızca": ("francais", "Français", "fr", "francais"),
+    "fransizca": ("francais", "Français", "fr", "francais"),
+    "ru": ("russian", "Русский", "ru", "russian"),
+    "русский": ("russian", "Русский", "ru", "russian"),
+    "russian": ("russian", "Русский", "ru", "russian"),
+    "rusça": ("russian", "Русский", "ru", "russian"),
+    "rusca": ("russian", "Русский", "ru", "russian"),
+    "it": ("italiano", "Italiano", "it", "italiano"),
+    "italiano": ("italiano", "Italiano", "it", "italiano"),
+    "italian": ("italiano", "Italiano", "it", "italiano"),
+    "pt": ("portugues", "Português", "pt", "portugues"),
+    "português": ("portugues", "Português", "pt", "portugues"),
+    "portugues": ("portugues", "Português", "pt", "portugues"),
+    "portuguese": ("portugues", "Português", "pt", "portugues"),
+    "pl": ("polski", "Polski", "pl", "polski"),
+    "polski": ("polski", "Polski", "pl", "polski"),
+    "polish": ("polski", "Polski", "pl", "polski"),
+    "ja": ("japanese", "日本語", "ja", "japanese"),
+    "日本語": ("japanese", "日本語", "ja", "japanese"),
+    "japanese": ("japanese", "日本語", "ja", "japanese"),
+    "ko": ("korean", "한국어", "ko", "korean"),
+    "한국어": ("korean", "한국어", "ko", "korean"),
+    "korean": ("korean", "한국어", "ko", "korean"),
+    "zh": ("chinese", "中文", "zh", "chinese"),
+    "中文": ("chinese", "中文", "zh", "chinese"),
+    "chinese": ("chinese", "中文", "zh", "chinese"),
+}
+
+
+def resolve_target_lang_info(target_lang):
+    """
+    Herhangi bir hazır veya serbest hedef dili (örn. 'Türkçe', 'English', 'Deutsch', 'Italiano', '日本語', 'original')
+    tutarlı biçimde çözümler:
+    Döndürür: {key, label, iso_code, glossary_file, is_turkish, is_original}
+    """
+    raw = str(target_lang or "Türkçe").strip()
+    if not raw:
+        raw = "Türkçe"
+    low = raw.lower()
+    if is_original_target(low):
+        return {
+            "key": "orig",
+            "label": "original",
+            "iso_code": "orig",
+            "glossary_file": "glossary.json",
+            "is_turkish": False,
+            "is_original": True,
+        }
+    if low in _KNOWN_TARGET_LANG_META:
+        key, label, iso_code, gloss_slug = _KNOWN_TARGET_LANG_META[low]
+        is_tr = (key == "tr")
+        g_file = "glossary.json" if is_tr else f"glossary_{gloss_slug}.json"
+        return {
+            "key": key,
+            "label": label,
+            "iso_code": iso_code,
+            "glossary_file": g_file,
+            "is_turkish": is_tr,
+            "is_original": False,
+        }
+    # Serbest özel dil adı (ör. "Nederlands", "Svenska", "العربية")
+    ascii_slug = sanitize_slug(raw, default_fallback="")
+    if not ascii_slug or ascii_slug == "novel":
+        ascii_slug = "lang_" + hashlib.md5(low.encode("utf-8")).hexdigest()[:8]
+    return {
+        "key": ascii_slug,
+        "label": raw,
+        "iso_code": ascii_slug[:2] if len(ascii_slug) == 2 else ascii_slug,
+        "glossary_file": f"glossary_{ascii_slug}.json",
+        "is_turkish": False,
+        "is_original": False,
+    }
 
 def _detect_installed_mode():
     """Kurulu mod tespiti: C:\\Program Files\\Revs\\Revs_Novel_Studio, installed_mode.flag veya kurulu manifest."""
@@ -704,8 +864,10 @@ def get_theme_bg_color(theme_name):
     return THEME_BG_COLORS.get(t, "#0C0A14")
 
 def _read_saved_settings_fast():
-    """İlk kare tema ve açılış önyüklemesi için settings.json dosyasını <2ms hızla okur."""
+    """İlk kare tema, dil ve açılış önyüklemesi için settings.json dosyasını <2ms hızla okur."""
     base = {
+        "language": DEFAULT_SETTINGS.get("language", "auto"),
+        "translation_target_lang": DEFAULT_SETTINGS.get("translation_target_lang", "Türkçe"),
         "theme": "purple",
         "bg_style": "aurora",
         "bg_opacity": 22,
@@ -728,6 +890,12 @@ def _read_saved_settings_fast():
                 base.update(raw)
     except Exception:
         pass
+    base["language"] = str(base.get("language") or "auto").strip().lower()
+    if base["language"] not in ("auto", "tr", "en"):
+        base["language"] = "auto"
+    base["effective_language"] = resolve_effective_language(base["language"])
+    if not str(base.get("translation_target_lang") or "").strip():
+        base["translation_target_lang"] = "Türkçe"
     return base
 
 _EXPLORE_COVER_CACHE = {}
@@ -3239,6 +3407,10 @@ class NovelTranslationEngine:
 
             cleaned[k_clean] = v_clean
         return cleaned
+    DE_WORDS = {"der", "die", "das", "und", "nicht", "ich", "ist", "ein", "eine", "mit", "sich", "auf", "den", "dem", "war", "aber"}
+    ES_WORDS = {"el", "la", "los", "las", "que", "por", "para", "con", "una", "del", "pero", "como", "más", "sus", "había"}
+    FR_WORDS = {"le", "la", "les", "des", "est", "dans", "une", "pour", "avec", "vous", "mais", "comme", "était", "qui", "sur"}
+
     @classmethod
     def detect_language(cls, text):
         sample = str(text or "").strip()[:4000]
@@ -3261,13 +3433,53 @@ class NovelTranslationEngine:
         if ru_cnt > 20:
             return {"code": "ru", "name": cls.LANG_NAMES["ru"]}
 
-        words = re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜ]+", sample_clean.lower())
+        words = re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜäöüßÄÖÜñáéíóúÁÉÍÓÚàèìòùâêîôûçœ]+", sample_clean.lower())
         tr_score = sum(2 for w in words if w in cls.TR_WORDS) + len(re.findall(r"[ğşıİçöüĞŞÇÖÜ]", sample_clean))
         en_score = sum(2 for w in words if w in cls.EN_WORDS)
+        de_score = sum(2 for w in words if w in cls.DE_WORDS) + len(re.findall(r"[äöüßÄÖÜ]", sample_clean)) * 2
+        es_score = sum(2 for w in words if w in cls.ES_WORDS) + len(re.findall(r"[ñ¿¡áéíóú]", sample_clean.lower())) * 2
+        fr_score = sum(2 for w in words if w in cls.FR_WORDS) + len(re.findall(r"[éèêëàâçœîôù]", sample_clean.lower())) * 2
 
+        scores = {
+            "tr": tr_score,
+            "en": en_score,
+            "de": de_score,
+            "es": es_score,
+            "fr": fr_score,
+        }
+        best_code = max(scores, key=lambda c: scores[c])
+        if scores[best_code] <= 0:
+            return {"code": "tr", "name": cls.LANG_NAMES["tr"]}
+        # EN/TR geriye uyumluluğu: sadece diğer diller açıkça öndeyse onları seç
+        if best_code in ("de", "es", "fr") and scores[best_code] > max(en_score, tr_score) + 2:
+            return {"code": best_code, "name": cls.LANG_NAMES.get(best_code, best_code.upper())}
         if en_score > tr_score:
             return {"code": "en", "name": cls.LANG_NAMES["en"]}
         return {"code": "tr", "name": cls.LANG_NAMES["tr"]}
+
+    @classmethod
+    def is_source_same_as_target(cls, text, target_lang):
+        """
+        Kaynak bölümün dili hafif kural/alfabe/stopword algılayıcıyla hedef dille aynı mı kontrol eder.
+        Örn: İngilizce kaynak + hedef 'English' -> True (0 ms / 0 API kotası pass-through).
+        """
+        sample = str(text or "").strip()
+        if not sample:
+            return False
+        t_info = resolve_target_lang_info(target_lang)
+        if t_info["is_original"]:
+            return True
+        target_iso = t_info["iso_code"]
+        det = cls.detect_language(sample)
+        det_code = (det or {}).get("code", "")
+        if not det_code or not target_iso:
+            return False
+        if det_code == target_iso:
+            # Çok kısa ve belirsiz metinlerde yanlış pozitif engelle
+            if len(sample) < 12:
+                return False
+            return True
+        return False
 
     _KEY_MODEL_LAST_TS = {}
     _KEY_MODEL_COOLDOWN = {}
@@ -4632,11 +4844,82 @@ class NovelTranslationEngine:
         raise RuntimeError(last_error or "Tüm aktif Gemini modelleri denendi ancak yanıt alınamadı.")
 
     @classmethod
+    def _build_universal_english_prompts(cls, cur_glossary=None, target_name="English"):
+        """
+        Katman 2 — Evrensel İngilizce Edebi Sistem Promptu:
+        Türkçe dışındaki tüm hedef diller (English, Deutsch, Español, Français, Русский
+        veya kullanıcının serbest yazdığı herhangi bir dil) için İngilizce talimatlı
+        edebi web novel çeviri şablonu üretir. Türkçe'ye özgü dilbilgisi/ek kuralları içermez.
+        """
+        cur_glossary = cur_glossary or {}
+        t_label = str(target_name or "English").strip() or "English"
+        g_lines = "\n".join(f'- "{k}" => "{v}"' for k, v in list(cur_glossary.items())[:120])
+        if not g_lines:
+            g_lines = "(No custom glossary overrides for this chapter; preserve character and place names consistently.)"
+
+        universal_rules = (
+            f"LITERARY WEB NOVEL TRANSLATION RULES (TARGET LANGUAGE: {t_label}):\n"
+            f"1. LITERARY VOICE & FLOW: Produce vivid, idiomatic, publication-grade literary prose in {t_label}. "
+            f"Preserve atmospheric tension, dialogue rhythm, emotional nuance, and natural internal monologue cadence.\n"
+            f"2. PROPER NOUNS & CONSISTENCY: Keep character names, surnames, and iconic place names consistent across every paragraph. "
+            f"Adapt honorifics, titles, organizations, artifacts, and fantasy power-system terms naturally into {t_label} while strictly honoring the active glossary below.\n"
+            f"3. EXACT 1-TO-1 PARAGRAPH ALIGNMENT: Translate EVERY item in 'paragraphs' in the exact same order and exact same count. "
+            f"Never merge, drop, summarize, or invent paragraphs. Never translate or output 'previous_context_do_not_translate'.\n"
+            f"4. ZERO LEAKAGE: Do not leave untranslated source-language common words, and do not add translator notes or markdown outside the JSON object.\n"
+        )
+
+        glossary_block = (
+            f"ACTIVE CHAPTER GLOSSARY FOR {t_label} (STRICT CONSISTENCY):\n"
+            f"{g_lines}\n"
+        )
+
+        glossary_curation = (
+            f"GLOSSARY CURATION (new_glossary):\n"
+            f"- Only add newly introduced, story-critical proper terms (power systems, factions, artifacts, symbolic titles) with their canonical {t_label} rendering.\n"
+            f"- Never add everyday nouns, ordinary phrases, food/drinks, or duplicates of existing glossary terms. If none are needed, return {{}}.\n"
+        )
+
+        s_turbo = (
+            f"You are an award-winning literary fantasy translator and senior web novel editor specializing in {t_label}.\n"
+            f"TASK: Translate the provided web novel chapter into natural, immersive, publication-quality {t_label} prose.\n\n"
+            f"{universal_rules}\n"
+            f"{glossary_block}\n"
+            f"{glossary_curation}\n"
+            f"OUTPUT FORMAT: Return ONLY a valid JSON object with no extra prose:\n"
+            f'{{"title": "Translated chapter title in {t_label}", "paragraphs": ["Paragraph 1 in {t_label}", "Paragraph 2 in {t_label}", ...], "new_glossary": {{"Canonical Source Term": "{t_label} Rendering"}}}}\n'
+        )
+
+        s_l1 = (
+            f"You are a professional literary web novel translator and localization specialist for {t_label}.\n"
+            f"TASK: Produce an accurate, lore-faithful, fluent literary draft in {t_label} preserving every nuance, dialogue beat, and paragraph boundary.\n\n"
+            f"{universal_rules}\n"
+            f"{glossary_block}\n"
+            f"{glossary_curation}\n"
+            f"OUTPUT FORMAT: Return ONLY a valid JSON object:\n"
+            f'{{"title": "Translated chapter title in {t_label}", "paragraphs": ["Paragraph 1 in {t_label}", "Paragraph 2 in {t_label}", ...], "new_glossary": {{"Canonical Source Term": "{t_label} Rendering"}}}}\n'
+        )
+
+        s_l2_combined = (
+            f"You are a chief literary fiction editor and master stylist in {t_label}.\n"
+            f"TASK: Compare the original source paragraphs ('original_source') with the Stage 1 draft ('stage1_draft') and polish the text into seamless, expressive, natural {t_label} fiction without losing meaning or altering paragraph count.\n\n"
+            f"{universal_rules}\n"
+            f"{glossary_block}\n"
+            f"OUTPUT FORMAT: Return ONLY a valid JSON object:\n"
+            f'{{"paragraphs": ["Polished paragraph 1 in {t_label}", "Polished paragraph 2 in {t_label}", ...]}}\n'
+        )
+        return (s_turbo, s_l1, s_l2_combined)
+
+    @classmethod
     def _build_prompts(cls, cur_glossary=None, target_name="Türkçe"):
         """
-        Çeviri motorunun tüm aşamaları (Turbo, Aşama 1 Taslak, Aşama 2 Edebi Başredaktör)
-        ve sistem denetimleri için birleşik sistem promptlarını üretir.
+        İki Katmanlı Çeviri Prompt Üreticisi:
+        - Katman 1 (Türkçe hedef): Mevcut Türkçe altın standart edebi prompt %100 korunur.
+        - Katman 2 (Diğer tüm diller + serbest giriş): Evrensel İngilizce edebi sistem promptu üretilir.
         """
+        if not is_turkish_target(target_name):
+            t_info = resolve_target_lang_info(target_name)
+            return cls._build_universal_english_prompts(cur_glossary=cur_glossary, target_name=t_info["label"])
+
         cur_glossary = cur_glossary or {}
         g_lines = "\n".join(f'- "{k}" => "{v}"' for k, v in list(cur_glossary.items())[:120])
         if not g_lines:
@@ -5136,23 +5419,66 @@ class NovelTranslationEngine:
         return t.strip()
 
     @classmethod
+    def _clean_universal_glossary_dict(cls, raw_dict, existing_glossary=None):
+        """Türkçe dışındaki hedef diller için sade sözlük temizliği (boş/aşırı uzun girdileri eler)."""
+        if not isinstance(raw_dict, dict):
+            return {}
+        existing_low = {str(k).strip().lower() for k in (existing_glossary or {}) if str(k).strip()}
+        cleaned = {}
+        for k, v in raw_dict.items():
+            ks = str(k or "").strip()
+            vs = str(v or "").strip()
+            if not ks or not vs or len(ks) > 80 or len(vs) > 120:
+                continue
+            if ks.lower() in existing_low:
+                continue
+            cleaned[ks] = vs
+        return cleaned
+
+    @classmethod
     def translate_chapter_with_gemini(cls, api_key, model_name, novel_title, chapter_title, paragraphs, target_lang, glossary_dict, mode="deep", prev_chapter_tail=None, allow_fallback=True):
         ch_t0 = time.time()
-        target_name = "Türkçe" if target_lang == "tr" else "English"
-        full_text_raw = (chapter_title or "") + " " + " ".join(paragraphs or [])
+        t_info = resolve_target_lang_info(target_lang)
+        is_tr = t_info["is_turkish"]
+        target_name = t_info["label"]
+        clean_paras = [str(p).strip() for p in (paragraphs or []) if str(p).strip()]
+        if not clean_paras:
+            clean_paras = ["..."]
+
+        full_text_raw = (chapter_title or "") + " " + " ".join(clean_paras)
+
+        # 0 ms / 0 API Kotası Orijinal Geçişi (Pass-Through):
+        # Hedef 'original' ise veya kaynak metin hedef dille aynıysa AI'a hiç gitmeden döndür!
+        if t_info["is_original"] or cls.is_source_same_as_target(full_text_raw, target_name):
+            return {
+                "title": chapter_title or "",
+                "paragraphs": list(clean_paras),
+                "new_glossary": {},
+                "raw_new_glossary": {},
+                "engine": "Original Pass-Through (0 Quota)",
+                "pass_through": True,
+                "translated_lang": "original" if t_info["is_original"] else target_name,
+            }
+
         relevant_glossary = cls.extract_relevant_glossary(glossary_dict or {}, full_text_raw)
         glossary_lines = "\n".join(f'- "{k}" => "{v}"' for k, v in list(relevant_glossary.items())[:120])
         if not glossary_lines:
-            glossary_lines = "(Karakter adları ve fantastik kavramlar orijinal korunacaktır.)"
+            glossary_lines = "(Karakter adları ve fantastik kavramlar orijinal korunacaktır.)" if is_tr else "(Preserve character and place names consistently.)"
 
         is_turbo = (mode == "turbo")
 
         def _build_prompts(cur_glossary):
             return cls._build_prompts(cur_glossary, target_name=target_name)
 
-        clean_paras = [str(p).strip() for p in (paragraphs or []) if str(p).strip()]
-        if not clean_paras:
-            clean_paras = ["..."]
+        def _clean_ai_glossary(raw_g):
+            if is_tr:
+                return cls.clean_glossary_dict(raw_g, is_ai_new=True, existing_glossary=glossary_dict)
+            return cls._clean_universal_glossary_dict(raw_g, existing_glossary=glossary_dict)
+
+        def _postprocess_paras(p_list):
+            if is_tr:
+                return [cls.refine_turkish_prose_and_suffixes(p) for p in p_list]
+            return [re.sub(r"[ \t]{2,}", " ", str(p or "")).strip() for p in p_list if str(p or "").strip()]
 
         tail_ctx = [str(x).strip() for x in (prev_chapter_tail or []) if str(x).strip()][-2:]
 
@@ -5236,13 +5562,13 @@ class NovelTranslationEngine:
                     res_t = _call_llm(sys_turbo, chunk_payload, t_out=45, pref_slot=0, stg="Turbo")
                     c_title = (res_t.get("title") or "").strip() if c_idx == 0 else ""
                     raw_c_gloss = res_t.get("new_glossary") if isinstance(res_t.get("new_glossary"), dict) else {}
-                    c_gloss = cls.clean_glossary_dict(raw_c_gloss, is_ai_new=True, existing_glossary=glossary_dict)
+                    c_gloss = _clean_ai_glossary(raw_c_gloss)
                     raw_p = res_t.get("paragraphs") or res_t.get("items") or []
                     extracted = _extract_paras(raw_p)
                     if extracted and len(extracted) >= max(1, int(len(p_chunk) * 0.35)):
-                        if not (target_lang == "tr" and cls.detect_language(" ".join(extracted[:6])).get("code") == "en"):
+                        if not (is_tr and cls.detect_language(" ".join(extracted[:6])).get("code") == "en"):
                             t_m0 = time.time()
-                            final_p = [cls.refine_turkish_prose_and_suffixes(p) for p in extracted]
+                            final_p = _postprocess_paras(extracted)
                             m_dur = (time.time() - t_m0) * 1000.0
                             return c_idx, final_p, c_title, c_gloss, False, m_dur, dict(chunk_exec_meta), dict(raw_c_gloss)
                 except Exception as _ce:
@@ -5258,14 +5584,14 @@ class NovelTranslationEngine:
                     res1 = _call_llm(sys_l1, chunk_payload, t_out=45, pref_slot=c_idx, stg="Aşama 1 - Taslak")
                     c_title = (res1.get("title") or "").strip() if c_idx == 0 else ""
                     raw_c_gloss = res1.get("new_glossary") if isinstance(res1.get("new_glossary"), dict) else {}
-                    c_gloss = cls.clean_glossary_dict(raw_c_gloss, is_ai_new=True, existing_glossary=glossary_dict)
+                    c_gloss = _clean_ai_glossary(raw_c_gloss)
                     raw1 = res1.get("paragraphs") or res1.get("items") or []
                     extracted1 = _extract_paras(raw1)
                     if c_gloss:
                         chunk_gloss = _merge_immutable_glossary(chunk_gloss, c_gloss)
                         _, _, sys_l2_combined = _build_prompts(chunk_gloss)
                     if extracted1 and len(extracted1) >= max(1, int(len(p_chunk) * 0.35)):
-                        if not (target_lang == "tr" and cls.detect_language(" ".join(extracted1[:6])).get("code") == "en"):
+                        if not (is_tr and cls.detect_language(" ".join(extracted1[:6])).get("code") == "en"):
                             paras_l1 = extracted1
                 except Exception as _ce:
                     chunk_errors.append(str(_ce))
@@ -5273,11 +5599,19 @@ class NovelTranslationEngine:
                 if paras_l1:
                     # HTTP İsteği 2: Aşama 2 & 3 Birleşik (preferred_slot = c_idx + 1 ile çapraz hazır model)
                     active_paras = paras_l1
-                    l2_payload = {
-                        "previous_context_do_not_translate": prev_ctx,
-                        "original_english": p_chunk,
-                        "stage1_turkish": paras_l1
-                    }
+                    if is_tr:
+                        l2_payload = {
+                            "previous_context_do_not_translate": prev_ctx,
+                            "original_english": p_chunk,
+                            "stage1_turkish": paras_l1
+                        }
+                    else:
+                        l2_payload = {
+                            "target_language": target_name,
+                            "previous_context_do_not_translate": prev_ctx,
+                            "original_source": p_chunk,
+                            "stage1_draft": paras_l1
+                        }
                     try:
                         res2 = _call_llm(
                             sys_l2_combined, l2_payload,
@@ -5286,7 +5620,7 @@ class NovelTranslationEngine:
                         raw2 = res2.get("paragraphs") or res2.get("items") or []
                         extracted2 = _extract_paras(raw2)
                         if extracted2 and len(extracted2) >= max(1, int(len(p_chunk) * 0.35)):
-                            if not (target_lang == "tr" and cls.detect_language(" ".join(extracted2[:6])).get("code") == "en"):
+                            if not (is_tr and cls.detect_language(" ".join(extracted2[:6])).get("code") == "en"):
                                 active_paras = extracted2
                     except Exception as s2_err1:
                         try:
@@ -5298,7 +5632,7 @@ class NovelTranslationEngine:
                             raw2_r = res2_retry.get("paragraphs") or res2_retry.get("items") or []
                             extracted2_r = _extract_paras(raw2_r)
                             if extracted2_r and len(extracted2_r) >= max(1, int(len(p_chunk) * 0.35)):
-                                if not (target_lang == "tr" and cls.detect_language(" ".join(extracted2_r[:6])).get("code") == "en"):
+                                if not (is_tr and cls.detect_language(" ".join(extracted2_r[:6])).get("code") == "en"):
                                     active_paras = extracted2_r
                         except Exception as s2_err2:
                             TranslationTelemetryLogger.log_step(
@@ -5316,9 +5650,9 @@ class NovelTranslationEngine:
                                 error_detail=f"Aşama 2 başarısız (1. deneme: {str(s2_err1)[:60]} | 2. deneme: {str(s2_err2)[:60]}); Aşama 1 çıktısı korunuyor."
                             )
 
-                    # Aşama 3 (Python Son-İşlemci): Ek uyumu, kesme işaretleri, navigasyon temizliği
+                    # Aşama 3 (Python Son-İşlemci): Yalnızca Türkçe hedefte Türkçe morfoloji uygula
                     t_m0 = time.time()
-                    final_p = [cls.refine_turkish_prose_and_suffixes(p) for p in active_paras]
+                    final_p = _postprocess_paras(active_paras)
                     m_dur = (time.time() - t_m0) * 1000.0
                     return c_idx, final_p, c_title, c_gloss, False, m_dur, dict(chunk_exec_meta), dict(raw_c_gloss)
 
@@ -5328,9 +5662,9 @@ class NovelTranslationEngine:
                 return c_idx, [], "", {}, True, 0.0, None, {}
             fb = cls.translate_chapter_fallback_with_glossary(
                 chapter_title if c_idx == 0 else "",
-                p_chunk, target_lang, relevant_glossary
+                p_chunk, t_info["iso_code"], relevant_glossary
             )
-            c_paras = [cls.refine_turkish_prose_and_suffixes(p) for p in fb.get("paragraphs", p_chunk)]
+            c_paras = _postprocess_paras(fb.get("paragraphs", p_chunk))
             fb_ng = fb.get("new_glossary", {}) or {}
             return c_idx, c_paras, fb.get("title", ""), fb_ng, True, 0.0, None, dict(fb_ng)
 
@@ -6308,7 +6642,19 @@ class LocalNovelServerHandler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+        lang_pref = str(settings_data.get("language") or "auto").strip().lower()
+        if lang_pref not in ("auto", "tr", "en"):
+            lang_pref = "auto"
+        eff_lang = resolve_effective_language(lang_pref)
+        target_lang = str(settings_data.get("translation_target_lang") or "Türkçe").strip() or "Türkçe"
+        settings_data["language"] = lang_pref
+        settings_data["effective_language"] = eff_lang
+        settings_data["translation_target_lang"] = target_lang
+
         return {
+            "language": lang_pref,
+            "effective_language": eff_lang,
+            "translation_target_lang": target_lang,
             "settings": settings_data,
             "library": library_summary,
             "reading_history": history_summary,
@@ -6324,16 +6670,20 @@ class LocalNovelServerHandler(http.server.BaseHTTPRequestHandler):
 
         boot_payload = self._build_boot_payload()
         s = boot_payload.get("settings") or {}
+        eff_lang = str(boot_payload.get("effective_language") or "tr").strip().lower()
+        if eff_lang not in ("tr", "en"):
+            eff_lang = "en"
         theme = str(s.get("theme") or "purple").strip().lower()
         bg_style = str(s.get("bg_style") or "aurora").strip().lower()
         bg_hex = get_theme_bg_color(theme)
 
+        safe_lang = html.escape(eff_lang, quote=True)
         safe_theme = html.escape(theme, quote=True)
         safe_bg_style = html.escape(bg_style, quote=True)
         safe_bg_hex = html.escape(bg_hex, quote=True)
 
         new_html_tag = (
-            f'<html lang="tr" data-theme="{safe_theme}" data-bg-style="{safe_bg_style}" '
+            f'<html lang="{safe_lang}" data-theme="{safe_theme}" data-bg-style="{safe_bg_style}" '
             f'class="theme-{safe_theme}" style="background-color:{safe_bg_hex};">'
         )
         html_text = re.sub(r"<html\b[^>]*>", new_html_tag, html_text, count=1, flags=re.I)
@@ -6347,10 +6697,13 @@ class LocalNovelServerHandler(http.server.BaseHTTPRequestHandler):
             f'var s=(window.__REVS_BOOT__&&window.__REVS_BOOT__.settings)||{{}};'
             f'var th=s.theme||localStorage.getItem("revs_theme")||"{safe_theme}";'
             f'var bs=s.bg_style||localStorage.getItem("revs_bg_style")||"{safe_bg_style}";'
+            f'var lg=(window.__REVS_BOOT__&&window.__REVS_BOOT__.effective_language)||"{safe_lang}";'
+            f'document.documentElement.setAttribute("lang",lg);'
             f'document.documentElement.setAttribute("data-theme",th);'
             f'document.documentElement.setAttribute("data-bg-style",bs);'
             f'localStorage.setItem("revs_theme",th);'
             f'localStorage.setItem("revs_bg_style",bs);'
+            f'localStorage.setItem("revs_effective_lang",lg);'
             f'}}catch(e){{}}'
             f'}})();'
             f'</script>'
@@ -6603,8 +6956,8 @@ class LocalNovelServerHandler(http.server.BaseHTTPRequestHandler):
                     shutil.copyfileobj(f, self.wfile)
             return
 
-        # Kök dizinden (/) erişildiğinde web/ statik dosyalarını (style.css, app.js, app_icon.png) da sun
-        if parsed.path in ("/style.css", "/app.js", "/app_icon.png"):
+        # Kök dizinden (/) erişildiğinde web/ statik dosyalarını (style.css, i18n.js, app.js, app_icon.png) da sun
+        if parsed.path in ("/style.css", "/i18n.js", "/app.js", "/app_icon.png"):
             rel = parsed.path.lstrip("/")
             target_fp = os.path.abspath(os.path.join(WEB_DIR, rel))
             if os.path.isfile(target_fp):
@@ -8174,6 +8527,8 @@ class AppApi:
             "desktop_drive_dir": find_desktop_drive_folder(),
             "auto_sync_desktop_drive": True,
             "max_concurrent": 2,
+            "language": DEFAULT_SETTINGS.get("language", "auto"),
+            "translation_target_lang": DEFAULT_SETTINGS.get("translation_target_lang", "Türkçe"),
             "theme": "purple",
             "bg_style": "aurora",
             "bg_custom_path": "",
@@ -8238,6 +8593,13 @@ class AppApi:
         else:
             default["cli_model"] = cli_m_raw
         default["cli_effort"] = str(default.get("cli_effort") or "").strip()
+        lang_pref = str(default.get("language") or "auto").strip().lower()
+        if lang_pref not in ("auto", "tr", "en"):
+            lang_pref = "auto"
+        default["language"] = lang_pref
+        default["effective_language"] = resolve_effective_language(lang_pref)
+        t_target = str(default.get("translation_target_lang") or "").strip()
+        default["translation_target_lang"] = t_target if t_target else "Türkçe"
         default["library_dir"] = ensure_library_directories(default.get("library_dir"))
         if default.get("bg_custom_path") and os.path.isfile(default["bg_custom_path"]) and SERVER_PORT > 0:
             default["bg_custom_url"] = f"http://127.0.0.1:{SERVER_PORT}/cover?path={urllib.parse.quote(default['bg_custom_path'])}"
@@ -9349,14 +9711,43 @@ class AppApi:
 
         translations_map = dict(chapter_data.get("translations") or {})
 
-        # Disk üzerinde ayrı _TR.json veya _EN.json dosyası var mı kontrol et
+        # Disk üzerinde ayrı dil çeviri dosyaları (_TR.json, _EN.json, _DEUTSCH.json vb.) var mı kontrol et
         c_num = target_ch.get("num")
         try:
             fname_num = f"{int(float(c_num)):04d}"
         except Exception:
             fname_num = sanitize_slug(str(c_num))
 
-        for lang_code in ("tr", "en"):
+        ch_mtime = 0.0
+        if ch_fp and os.path.isfile(ch_fp):
+            try:
+                ch_mtime = os.path.getmtime(ch_fp)
+            except Exception:
+                pass
+
+        # Mevcut gömülü çevirilerde eksik translated_lang alanını geriye uyumlu olarak doldur
+        for _ek, _ev in list(translations_map.items()):
+            if isinstance(_ev, dict) and not _ev.get("translated_lang"):
+                _ev["translated_lang"] = "Türkçe" if str(_ek).lower() == "tr" else resolve_target_lang_info(_ek)["label"]
+
+        discovered_lang_codes = ["tr", "en"]
+        if view_lang and str(view_lang).strip().lower() not in ("orig", "original"):
+            req_view_key = resolve_target_lang_info(view_lang)["key"]
+            if req_view_key not in discovered_lang_codes and req_view_key != "orig":
+                discovered_lang_codes.append(req_view_key)
+        try:
+            pat_prefix = re.compile(rf"^(?:ch_{re.escape(fname_num)}|chapter_{re.escape(str(c_num))}|ch_{re.escape(str(c_num))})_([a-zA-Z0-9_\-]+)\.json$", re.I)
+            if os.path.isdir(ch_dir):
+                for _fn in os.listdir(ch_dir):
+                    _m_fn = pat_prefix.match(_fn)
+                    if _m_fn:
+                        _lc = _m_fn.group(1).lower()
+                        if _lc not in discovered_lang_codes:
+                            discovered_lang_codes.append(_lc)
+        except Exception:
+            pass
+
+        for lang_code in discovered_lang_codes:
             candidates = [
                 f"ch_{fname_num}_{lang_code.upper()}.json",
                 f"ch_{fname_num}_{lang_code}.json",
@@ -9397,23 +9788,19 @@ class AppApi:
                         clean_engine = t_data.get("engine") or "Kayıtlı Çeviri"
                         if "Gemini Uyarısı" in clean_engine or "HTTP 503" in clean_engine:
                             clean_engine = "Kayıtlı Çeviri (Sözlük Korumalı)"
+                        disk_tlang = t_data.get("translated_lang") or ("Türkçe" if lang_code == "tr" else resolve_target_lang_info(lang_code)["label"])
                         disk_tr_loaded = {
                             "title": t_data.get("title") or target_ch.get("title"),
                             "paragraphs": t_paras or t_data.get("paragraphs", []),
                             "content_html": t_data.get("content_html") or "\n".join(f"<p>{html.escape(p)}</p>" for p in (t_paras or t_data.get("paragraphs", []))),
                             "engine": clean_engine,
+                            "translated_lang": disk_tlang,
+                            "pass_through": bool(t_data.get("pass_through", False)),
                             "mtime": cand_mtime
                         }
                         break
                     except Exception:
                         pass
-
-            ch_mtime = 0.0
-            if ch_fp and os.path.isfile(ch_fp):
-                try:
-                    ch_mtime = os.path.getmtime(ch_fp)
-                except Exception:
-                    pass
 
             if disk_tr_loaded:
                 if lang_code not in translations_map or cand_mtime >= ch_mtime:
@@ -9452,43 +9839,51 @@ class AppApi:
             active_view["orig_title"] = chapter_data.get("title") or target_ch.get("title") or f"Chapter {c_num}"
             active_view["content_html"] = "\n".join(f"<p>{html.escape(p)}</p>" for p in clean_orig_p)
 
-        if view_lang in ("tr", "en") and view_lang in translations_map:
-            tr_obj = translations_map[view_lang]
-            active_view["title"] = tr_obj.get("title") or chapter_data.get("title")
-            raw_paras = tr_obj.get("paragraphs") or chapter_data.get("paragraphs") or []
-            if isinstance(raw_paras, str):
-                raw_paras = [raw_paras]
-            fixed_raw_paras = []
-            for item in raw_paras:
-                s_item = str(item).strip()
-                if (s_item.startswith("['") or s_item.startswith('["')) and (s_item.endswith("']") or s_item.endswith('"]')):
-                    try:
-                        import ast
-                        parsed = ast.literal_eval(s_item)
-                        if isinstance(parsed, (list, tuple)):
-                            for sub in parsed:
-                                sub_c = re.sub(r"\s*\n+\s*", " ", str(sub)).strip()
-                                if sub_c:
-                                    fixed_raw_paras.append(sub_c)
-                            continue
-                    except Exception:
-                        pass
-                c_item = re.sub(r"\s*\n+\s*", " ", s_item).strip()
-                if c_item:
-                    fixed_raw_paras.append(c_item)
-            raw_paras = fixed_raw_paras
+        req_view_key = "orig"
+        if view_lang and str(view_lang).strip().lower() not in ("orig", "original"):
+            req_view_key = resolve_target_lang_info(view_lang)["key"]
 
-            if view_lang == "tr" and raw_paras:
-                # Dinamik olarak Aurore’un -> Aurore'nin vb. morfoloji ve çöp navigasyon temizliği
-                clean_p = [p for p in raw_paras if not any(re.search(pat, p) for pat in NovelScraperEngine.JUNK_LINE_PATTERNS)]
-                clean_p = [NovelTranslationEngine.refine_turkish_prose_and_suffixes(p) for p in clean_p]
-                raw_paras = clean_p
-            active_view["paragraphs"] = raw_paras
-            active_view["content_html"] = "\n".join(f"<p>{html.escape(p)}</p>" for p in raw_paras) if raw_paras else ""
-            active_lang_mode = view_lang
-            active_engine = tr_obj.get("engine", "Çeviri")
-            if "Gemini Uyarısı" in str(active_engine) or "HTTP 503" in str(active_engine):
-                active_engine = "Kayıtlı Çeviri (Sözlük Korumalı)"
+        if req_view_key != "orig" and req_view_key in translations_map:
+            tr_obj = translations_map[req_view_key]
+            cached_tlang = tr_obj.get("translated_lang") or ("Türkçe" if req_view_key == "tr" else resolve_target_lang_info(req_view_key)["label"])
+            cached_key = resolve_target_lang_info(cached_tlang)["key"]
+            if cached_key == req_view_key:
+                active_view["title"] = tr_obj.get("title") or chapter_data.get("title")
+                raw_paras = tr_obj.get("paragraphs") or chapter_data.get("paragraphs") or []
+                if isinstance(raw_paras, str):
+                    raw_paras = [raw_paras]
+                fixed_raw_paras = []
+                for item in raw_paras:
+                    s_item = str(item).strip()
+                    if (s_item.startswith("['") or s_item.startswith('["')) and (s_item.endswith("']") or s_item.endswith('"]')):
+                        try:
+                            import ast
+                            parsed = ast.literal_eval(s_item)
+                            if isinstance(parsed, (list, tuple)):
+                                for sub in parsed:
+                                    sub_c = re.sub(r"\s*\n+\s*", " ", str(sub)).strip()
+                                    if sub_c:
+                                        fixed_raw_paras.append(sub_c)
+                                continue
+                        except Exception:
+                            pass
+                    c_item = re.sub(r"\s*\n+\s*", " ", s_item).strip()
+                    if c_item:
+                        fixed_raw_paras.append(c_item)
+                raw_paras = fixed_raw_paras
+
+                if req_view_key == "tr" and raw_paras:
+                    # Dinamik olarak Aurore’un -> Aurore'nin vb. morfoloji ve çöp navigasyon temizliği
+                    clean_p = [p for p in raw_paras if not any(re.search(pat, p) for pat in NovelScraperEngine.JUNK_LINE_PATTERNS)]
+                    clean_p = [NovelTranslationEngine.refine_turkish_prose_and_suffixes(p) for p in clean_p]
+                    raw_paras = clean_p
+                active_view["paragraphs"] = raw_paras
+                active_view["content_html"] = "\n".join(f"<p>{html.escape(p)}</p>" for p in raw_paras) if raw_paras else ""
+                active_view["translated_lang"] = cached_tlang
+                active_lang_mode = req_view_key
+                active_engine = tr_obj.get("engine", "Çeviri")
+                if "Gemini Uyarısı" in str(active_engine) or "HTTP 503" in str(active_engine):
+                    active_engine = "Kayıtlı Çeviri (Sözlük Korumalı)"
 
         gloss_res = self.get_novel_glossary(novel["id"])
 
@@ -11698,38 +12093,52 @@ class AppApi:
 
 
     # ---------------- OTOMATİK DİL ALGILAMA, SÖZLÜK & GEMINI ÇEVİRİ API (v0.3) ----------------
-    def get_novel_glossary(self, novel_id):
+    @staticmethod
+    def _glossary_path_for_lang(ndir, target_lang=None):
+        """Türkçe için glossary.json, diğer diller için glossary_<lang_slug>.json yolunu döndürür."""
+        if not target_lang or is_turkish_target(target_lang):
+            return os.path.join(ndir, "glossary.json")
+        t_info = resolve_target_lang_info(target_lang)
+        return os.path.join(ndir, t_info["glossary_file"])
+
+    def get_novel_glossary(self, novel_id, target_lang=None):
         if not novel_id:
             return {"success": False, "glossary": {}}
         ndir, actual_id = self._resolve_novel_dir(novel_id)
         if not ndir:
             return {"success": True, "novel_id": novel_id, "glossary": {}}
-        gloss_fp = os.path.join(ndir, "glossary.json")
+        is_tr = (not target_lang) or is_turkish_target(target_lang)
+        gloss_fp = self._glossary_path_for_lang(ndir, target_lang=target_lang)
         if os.path.isfile(gloss_fp):
             try:
                 with open(gloss_fp, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     if isinstance(data, dict):
-                        cleaned = NovelTranslationEngine.clean_glossary_dict(data, is_ai_new=False)
+                        cleaned = (
+                            NovelTranslationEngine.clean_glossary_dict(data, is_ai_new=False)
+                            if is_tr
+                            else NovelTranslationEngine._clean_universal_glossary_dict(data)
+                        )
                         if cleaned != data:
                             try:
                                 with open(gloss_fp, "w", encoding="utf-8") as wf:
                                     json.dump(cleaned, wf, indent=2, ensure_ascii=False)
                             except Exception:
                                 pass
-                        return {"success": True, "novel_id": actual_id or novel_id, "glossary": cleaned}
+                        return {"success": True, "novel_id": actual_id or novel_id, "glossary": cleaned, "glossary_file": os.path.basename(gloss_fp)}
             except Exception:
                 pass
-        return {"success": True, "novel_id": actual_id or novel_id, "glossary": {}}
+        return {"success": True, "novel_id": actual_id or novel_id, "glossary": {}, "glossary_file": os.path.basename(gloss_fp)}
 
-    def save_novel_glossary(self, novel_id, glossary_dict):
+    def save_novel_glossary(self, novel_id, glossary_dict, target_lang=None):
         if not novel_id or not isinstance(glossary_dict, dict):
             return {"success": False, "error": "Geçersiz sözlük verisi."}
         ndir, actual_id = self._resolve_novel_dir(novel_id)
         if not ndir:
             ndir = os.path.join(self._novels_root(), str(novel_id))
         os.makedirs(ndir, exist_ok=True)
-        gloss_fp = os.path.join(ndir, "glossary.json")
+        is_tr = (not target_lang) or is_turkish_target(target_lang)
+        gloss_fp = self._glossary_path_for_lang(ndir, target_lang=target_lang)
 
         old_gloss = {}
         if os.path.isfile(gloss_fp):
@@ -11741,7 +12150,11 @@ class AppApi:
             except Exception:
                 old_gloss = {}
 
-        cleaned = NovelTranslationEngine.clean_glossary_dict(glossary_dict, is_ai_new=False)
+        cleaned = (
+            NovelTranslationEngine.clean_glossary_dict(glossary_dict, is_ai_new=False)
+            if is_tr
+            else NovelTranslationEngine._clean_universal_glossary_dict(glossary_dict)
+        )
         # Alfabetik sıralı kaydet (diskte de düzenli kalsın)
         sorted_cleaned = dict(sorted(cleaned.items(), key=lambda kv: kv[0].casefold()))
 
@@ -12774,7 +13187,8 @@ class AppApi:
     def _resolve_chapter_file_paths(cls, novel_dir, chapter_entry, target_lang="tr"):
         """Bir bölüm için orijinal dosya (ch_fp) ve ayrı dil dosyası (tr_fp) aday yollarını çözümler."""
         ch_dir = os.path.join(novel_dir, "chapters")
-        t_lang = (target_lang or "tr").lower().strip()
+        t_info = resolve_target_lang_info(target_lang)
+        t_lang = t_info["key"] if not t_info["is_original"] else "orig"
         t_up = t_lang.upper()
 
         if isinstance(chapter_entry, dict):
@@ -12855,8 +13269,9 @@ class AppApi:
           eksik senkronizasyonları atomik olarak sessizce tamamlar.
         Döndürür: (is_valid: bool, tr_obj: dict | None, info: dict)
         """
-        t_lang = (target_lang or "tr").lower().strip()
-        if not novel_dir or not os.path.isdir(novel_dir):
+        t_info = resolve_target_lang_info(target_lang)
+        t_lang = t_info["key"]
+        if t_info["is_original"] or not novel_dir or not os.path.isdir(novel_dir):
             return False, None, {"synced": False}
 
         ch_fp, tr_fp, default_tr_fp, c_num = self._resolve_chapter_file_paths(novel_dir, chapter_entry, t_lang)
@@ -12868,6 +13283,12 @@ class AppApi:
             if not isinstance(paras, list) or not any(str(p or "").strip() for p in paras):
                 return False
             if retranslate_explicit_fallback and self._is_explicit_fallback_engine(obj.get("engine")):
+                return False
+            # translated_lang uyuşmazlığı koruması: eski kayıtlarda alan yoksa geriye uyumlu olarak "Türkçe" kabul et
+            raw_tlang = obj.get("translated_lang")
+            if raw_tlang is None or not str(raw_tlang).strip():
+                raw_tlang = "Türkçe" if str(obj.get("lang") or "tr").strip().lower() in ("", "tr") else str(obj.get("lang"))
+            if resolve_target_lang_info(raw_tlang)["key"] != t_lang:
                 return False
             return True
 
@@ -12975,22 +13396,32 @@ class AppApi:
 
         return True, chosen_tr, {"synced": synced, "ch_fp": ch_fp, "tr_fp": tr_fp}
 
-    def translate_chapter(self, novel_id, chapter_num, target_lang="tr", force_retranslate=False):
+    def translate_chapter(self, novel_id, chapter_num, target_lang=None, force_retranslate=False):
         """
-        Belirtilen bölümü hedef dile ('tr' veya 'en') çevirir:
-        - Novel'in glossary.json (Terim Sözlüğü) hafızasını kullanır.
-        - Gemini API Key varsa Gemini AI ile edebi çeviri yapar ve yeni terimleri sözlüğe ekler.
-        - API Key yoksa Terim Sözlüğü Korumalı Hızlı Çeviri motorunu kullanır.
-        - Çeviriyi bölüm dosyasına kaydeder.
+        Belirtilen bölümü hedef dile (Türkçe, English, Deutsch, serbest dil adı veya 'original') çevirir:
+        - Türkçe hedef için mevcut glossary.json ve Katman 1 altın standart korunur.
+        - Diğer hedef diller için glossary_<lang_slug>.json ve Katman 2 evrensel İngilizce edebi prompt kullanılır.
+        - target_lang == 'original' veya kaynak metin hedef dille aynıysa 0 ms / 0 API kotası ile orijinal metin döner.
+        - Her çeviri kaydına translated_lang etiketi yazılır ve dil bazlı önbellekte eski çevirileri silmeden saklanır.
         """
         NovelTranslationEngine.USE_GEMINI_CLI = bool(self._settings.get("use_gemini_cli", False))
-        target_lang = (target_lang or "tr").lower().strip()
-        if target_lang not in ("tr", "en"):
-            target_lang = "tr"
+        raw_target = target_lang if (target_lang is not None and str(target_lang).strip()) else (self._settings.get("translation_target_lang") or "Türkçe")
+        t_info = resolve_target_lang_info(raw_target)
+        target_key = t_info["key"]
+        target_label = t_info["label"]
+        is_tr_target = t_info["is_turkish"]
 
         # Önce orijinal bölümün diskte olduğundan emin ol
         orig_res = self.get_chapter_content(novel_id, chapter_num, view_lang="orig", silent_background=True)
         if not orig_res.get("success"):
+            return orig_res
+
+        # 0 ms / 0 API Kotası: Orijinal (Çeviri Kapalı) modu
+        if t_info["is_original"]:
+            if isinstance(orig_res, dict):
+                orig_res["pass_through"] = True
+                orig_res["translated_lang"] = "original"
+                orig_res["active_engine"] = "Original Pass-Through (0 Quota)"
             return orig_res
 
         ndir, actual_id = self._resolve_novel_dir(novel_id)
@@ -13005,7 +13436,6 @@ class AppApi:
             fname_num = sanitize_slug(str(chapter_num))
         ch_fp = os.path.join(ch_dir, f"ch_{fname_num}.json")
         if not os.path.isfile(ch_fp):
-            # chapters_index üzerinden dosya adını bul
             det = self.get_novel_details(novel_id)
             for c in det.get("novel", {}).get("chapters", []):
                 if self._same_chapter_num(c.get("num"), chapter_num) and c.get("file_name"):
@@ -13019,16 +13449,17 @@ class AppApi:
             has_valid, _cached_tr, sync_info = self._has_valid_saved_translation(
                 ndir,
                 {"num": chapter_num, "file_name": os.path.basename(ch_fp)},
-                target_lang=target_lang,
+                target_lang=target_label,
                 sync_if_needed=True,
                 retranslate_explicit_fallback=False,
             )
             if has_valid:
                 if sync_info.get("synced"):
                     invalidate_library_cache()
-                res_existing = self.get_chapter_content(novel_id, chapter_num, view_lang=target_lang, silent_background=True)
+                res_existing = self.get_chapter_content(novel_id, chapter_num, view_lang=target_key, silent_background=True)
                 if isinstance(res_existing, dict):
                     res_existing["skipped_existing"] = True
+                    res_existing["translated_lang"] = target_label
                 return res_existing
 
         with open(ch_fp, "r", encoding="utf-8") as f:
@@ -13039,13 +13470,11 @@ class AppApi:
         gemini_api_key = (self._settings.get("gemini_api_key") or "").strip()
         use_gemini_cli = bool(self._settings.get("use_gemini_cli", False))
         cli_avail = bool(use_gemini_cli and NovelTranslationEngine._find_gemini_cli_executable())
-        has_api_key = bool(gemini_api_key or cli_avail)
 
-        gloss_res = self.get_novel_glossary(novel_id)
+        gloss_res = self.get_novel_glossary(novel_id, target_lang=target_label)
         glossary = gloss_res.get("glossary") or {}
 
-        api_key = gemini_api_key
-        model_name = (self._settings.get("gemini_model") or "gemini-3.5-flash-lite").strip()
+        model_name = (self._settings.get("gemini_model") or "gemini-flash-lite-latest").strip()
         novel_title = orig_res["novel"]["title"]
         orig_title = ch_data.get("title") or f"Bölüm {chapter_num}"
         orig_paras = ch_data.get("paragraphs") or []
@@ -13060,14 +13489,25 @@ class AppApi:
                 if len(orig_paras) > 1:
                     orig_paras = orig_paras[1:]
 
+        # 0 ms / 0 API Kotası: Kaynak dil hedef dille aynıysa (örn. İngilizce kaynak + hedef 'English') doğrudan geçir
+        sample_src_text = (orig_title or "") + " " + " ".join(orig_paras[:10])
+        is_pass_through = NovelTranslationEngine.is_source_same_as_target(sample_src_text, target_label)
+
         tr_result = None
-        used_gemini = False
         tr_mode = self._settings.get("translation_mode", "deep")
         allow_fallback = bool(self._settings.get("allow_fallback_translate", False))
-
         can_run_ai = bool(gemini_api_key or cli_avail)
 
-        if can_run_ai:
+        if is_pass_through:
+            tr_result = {
+                "title": orig_title,
+                "paragraphs": list(orig_paras),
+                "new_glossary": {},
+                "engine": "Original Pass-Through (0 Quota)",
+                "pass_through": True,
+                "translated_lang": target_label,
+            }
+        elif can_run_ai:
             try:
                 tr_result = NovelTranslationEngine.translate_chapter_with_gemini(
                     api_key=gemini_api_key,
@@ -13075,14 +13515,15 @@ class AppApi:
                     novel_title=novel_title,
                     chapter_title=orig_title,
                     paragraphs=orig_paras,
-                    target_lang=target_lang,
+                    target_lang=target_label,
                     glossary_dict=glossary,
                     mode=tr_mode,
                     allow_fallback=allow_fallback
                 )
                 if isinstance(tr_result, dict) and tr_result.get("success") is False:
                     return tr_result
-                used_gemini = True
+                if isinstance(tr_result, dict) and tr_result.get("pass_through"):
+                    is_pass_through = True
             except Exception as gem_err:
                 err_str = str(gem_err)
                 is_daily = "GÜNLÜK_KOTA_DOLDU" in err_str or "günlük limit" in err_str.lower()
@@ -13105,7 +13546,7 @@ class AppApi:
                             "error": f"Gemini API hatası ({err_str[:120]})"
                         }
                 tr_result = NovelTranslationEngine.translate_chapter_fallback_with_glossary(
-                    orig_title, orig_paras, target_lang, glossary
+                    orig_title, orig_paras, t_info["iso_code"], glossary
                 )
                 tr_result["engine"] = f"Yüksek Hızlı Çeviri (AI Uyarısı: {str(gem_err)[:60]})"
         else:
@@ -13115,14 +13556,20 @@ class AppApi:
                     "error": "Gemini API kotası dolu (Google Translate yedek çevirisi kapalı olduğu için bölüm atlandı)."
                 }
             tr_result = NovelTranslationEngine.translate_chapter_fallback_with_glossary(
-                orig_title, orig_paras, target_lang, glossary
+                orig_title, orig_paras, t_info["iso_code"], glossary
             )
 
-        # Yeni öğrenilen novel terimlerini (Gemini veya Yüksek Hızlı Çeviri) otomatik sözlüğe kök bazlı tekilleştirmeyle kaydet!
-        new_terms = NovelTranslationEngine.clean_glossary_dict(
-            tr_result.get("new_glossary") or {}, is_ai_new=True, existing_glossary=glossary
-        )
-        if new_terms and self._settings.get("auto_learn_glossary", True):
+        # Yeni öğrenilen novel terimlerini dil bazlı sözlüğe kaydet (Türkçe -> glossary.json, diğerleri -> glossary_<slug>.json)
+        raw_new_terms = tr_result.get("new_glossary") or {}
+        if is_tr_target:
+            new_terms = NovelTranslationEngine.clean_glossary_dict(
+                raw_new_terms, is_ai_new=True, existing_glossary=glossary
+            )
+        else:
+            new_terms = NovelTranslationEngine._clean_universal_glossary_dict(
+                raw_new_terms, existing_glossary=glossary
+            )
+        if new_terms and not is_pass_through and self._settings.get("auto_learn_glossary", True):
             merged_gloss = dict(glossary)
             existing_norms = (
                 {NovelTranslationEngine._norm_gloss_key(k) for k in merged_gloss}
@@ -13147,11 +13594,10 @@ class AppApi:
                         if ck:
                             existing_norms.add(ck)
                         existing_norms.add(nv)
-            self.save_novel_glossary(novel_id, merged_gloss)
+            self.save_novel_glossary(novel_id, merged_gloss, target_lang=target_label)
 
         tr_paras = tr_result.get("paragraphs") or orig_paras
-        # Eger hedef dil 'tr' iken donen metin bos veya hala Ingilizce ise kesinlikle yedek motorla cevir (allow_fallback aciksa)
-        if target_lang == "tr":
+        if is_tr_target and not is_pass_through:
             sample_tr = " ".join(tr_paras[:4]) if tr_paras else ""
             if not tr_paras or NovelTranslationEngine.detect_language(sample_tr).get("code") == "en":
                 if not allow_fallback:
@@ -13160,13 +13606,13 @@ class AppApi:
                         "error": "Gemini API kotası dolu (Google Translate yedek çevirisi kapalı olduğu için bölüm atlandı)."
                     }
                 fb_res = NovelTranslationEngine.translate_chapter_fallback_with_glossary(
-                    orig_title, orig_paras, target_lang, glossary
+                    orig_title, orig_paras, "tr", glossary
                 )
                 if fb_res.get("paragraphs"):
                     tr_paras = fb_res.get("paragraphs")
                     tr_result["paragraphs"] = tr_paras
                     tr_result["engine"] = "Yüksek Hızlı Çeviri (Güvenlik Koruması)"
-        # Çeviri sonrasında kalan navigasyon barı artıklarını temizle
+
         while tr_paras and any(re.search(pat, tr_paras[-1]) for pat in NovelScraperEngine.JUNK_LINE_PATTERNS):
             tr_paras.pop()
         raw_tr_title = (tr_result.get("title") or orig_title).strip()
@@ -13177,7 +13623,7 @@ class AppApi:
                 re.sub(r"[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]", "", first_tr).lower() == re.sub(r"[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]", "", raw_tr_title).lower()):
                 tr_paras = tr_paras[1:]
         tr_html = "\n".join(f"<p>{html.escape(p)}</p>" for p in tr_paras)
-        lang_tag = f"[{target_lang.upper()}]"
+        lang_tag = f"[{target_key.upper()}]"
         if not raw_tr_title.endswith(lang_tag):
             tagged_tr_title = f"{raw_tr_title} {lang_tag}"
         else:
@@ -13185,7 +13631,9 @@ class AppApi:
 
         tr_version_obj = {
             "num": chapter_num,
-            "lang": target_lang,
+            "lang": target_key,
+            "translated_lang": target_label,
+            "pass_through": bool(is_pass_through),
             "title": tagged_tr_title,
             "paragraphs": tr_paras,
             "content_html": tr_html,
@@ -13195,17 +13643,17 @@ class AppApi:
             "ts": time.time()
         }
 
-        # 1) Orijinal dosyayı silmeden içine translations[target_lang] ekle (atomik)
-        translations[target_lang] = tr_version_obj
+        # 1) Orijinal dosyayı ve diğer dillerin önbelleğini silmeden translations[target_key] içine ekle (atomik)
+        translations[target_key] = tr_version_obj
         ch_data["translations"] = translations
         atomic_write_json(ch_fp, ch_data)
 
-        # 2) Ayrıca çevrilmiş versiyonu ismine [TR] / [EN] ekleyerek ayrı dosya olarak da kaydet (ch_0001_TR.json)
+        # 2) Ayrıca çevrilmiş versiyonu dil anahtarıyla ayrı dosya olarak da kaydet (örn. ch_0001_TR.json, ch_0001_DEUTSCH.json)
         base_no_ext = os.path.splitext(ch_fp)[0]
-        lang_ch_fp = f"{base_no_ext}_{target_lang.upper()}.json"
+        lang_ch_fp = f"{base_no_ext}_{target_key.upper()}.json"
         atomic_write_json(lang_ch_fp, tr_version_obj)
 
-        # 3) chapters_index.json ve novel_meta.json içinde bu dilin kaydedildiğini işaretle (atomik + _same_chapter_num)
+        # 3) chapters_index.json ve novel_meta.json içinde bu dilin kaydedildiğini işaretle
         idx_fp = os.path.join(ndir, "chapters_index.json")
         meta_fp = os.path.join(ndir, "novel_meta.json")
         if os.path.isfile(idx_fp):
@@ -13215,10 +13663,10 @@ class AppApi:
                 for item in idx_list:
                     if self._same_chapter_num(item.get("num"), chapter_num):
                         sl = [str(x).strip().lower() for x in (item.get("saved_langs") or []) if str(x).strip()]
-                        if target_lang not in sl:
-                            sl.append(target_lang)
+                        if target_key not in sl:
+                            sl.append(target_key)
                         item["saved_langs"] = sl
-                        item[f"title_{target_lang}"] = tagged_tr_title
+                        item[f"title_{target_key}"] = tagged_tr_title
                         break
                 atomic_write_json(idx_fp, idx_list)
             except Exception:
@@ -13229,31 +13677,42 @@ class AppApi:
                 with open(meta_fp, "r", encoding="utf-8") as f:
                     m_obj = json.load(f)
                 s_langs = [str(x).strip().lower() for x in (m_obj.get("saved_languages") or []) if str(x).strip()]
-                if target_lang not in s_langs:
-                    s_langs.append(target_lang)
+                if target_key not in s_langs:
+                    s_langs.append(target_key)
                 m_obj["saved_languages"] = sorted(set(s_langs))
                 atomic_write_json(meta_fp, m_obj)
             except Exception:
                 pass
 
         invalidate_library_cache()
-        res_content = self.get_chapter_content(novel_id, chapter_num, view_lang=target_lang, silent_background=True)
+        res_content = self.get_chapter_content(novel_id, chapter_num, view_lang=target_key, silent_background=True)
         if isinstance(res_content, dict):
             res_content["new_glossary"] = new_terms
             res_content["new_glossary_count"] = len(new_terms)
+            res_content["pass_through"] = bool(is_pass_through)
+            res_content["translated_lang"] = target_label
         return res_content
 
-    def translate_novel_batch(self, novel_id, target_lang="tr", start_chapter=None, chapter_nums=None, force_retranslate=False):
+    def translate_novel_batch(self, novel_id, target_lang=None, start_chapter=None, chapter_nums=None, force_retranslate=False):
         """
         Novelin indirilen bölümlerini (isteğe bağlı start_chapter'dan sona kadar veya belirli chapter_nums)
-        sırayla hedef dile çevirir.
-        - Tüm atlama kararları tek ortak `_has_valid_saved_translation` üzerinden verilir.
-        - Zaten geçerli çevirisi olan bölümler (hem ch_XXXX_TR.json hem gömülü translations[lang])
-          force_retranslate=True veya açık chapter_nums verilmedikçe KESİNLİKLE atlanır (0 API/CLI çağrısı).
+        sırayla hedef dile çevirir (Türkçe, English, Deutsch, serbest dil adı veya 'original').
         """
-        target_lang = (target_lang or "tr").lower().strip()
-        if target_lang not in ("tr", "en"):
-            target_lang = "tr"
+        raw_target = target_lang if (target_lang is not None and str(target_lang).strip()) else (self._settings.get("translation_target_lang") or "Türkçe")
+        t_info = resolve_target_lang_info(raw_target)
+        if t_info["is_original"]:
+            return {
+                "success": True,
+                "task_id": None,
+                "total": 0,
+                "skipped": 0,
+                "already_complete": True,
+                "pass_through": True,
+                "message": "Çeviri hedefi 'Orijinal (Kapalı)' olarak ayarlandığı için 0 kota ile orijinal metin korunuyor.",
+            }
+        target_key = t_info["key"]
+        target_label = t_info["label"]
+        target_lang = target_label
 
         det = self.get_novel_details(novel_id, force_refresh=True)
         if not det.get("success"):
@@ -13320,7 +13779,7 @@ class AppApi:
         if synced_any:
             invalidate_library_cache()
 
-        lang_label = "Türkçe" if target_lang == "tr" else "İngilizce"
+        lang_label = target_label
         if not dl_chapters:
             return {
                 "success": True,
@@ -13328,7 +13787,7 @@ class AppApi:
                 "total": 0,
                 "skipped": skipped_count,
                 "already_complete": True,
-                "message": f"Tüm bölümler ({skipped_count} bölüm) zaten [{target_lang.upper()}] olarak çevrilmiş; atlandı.",
+                "message": f"Tüm bölümler ({skipped_count} bölüm) zaten [{target_key.upper()}] olarak çevrilmiş; atlandı.",
             }
 
         task_id = "tr_" + str(uuid.uuid4())[:6]
@@ -14088,6 +14547,13 @@ class AppApi:
     def get_settings(self):
         if self._settings.get("bg_custom_path") and os.path.isfile(self._settings["bg_custom_path"]) and SERVER_PORT > 0:
             self._settings["bg_custom_url"] = f"http://127.0.0.1:{SERVER_PORT}/cover?path={urllib.parse.quote(self._settings['bg_custom_path'])}"
+        lang_pref = str(self._settings.get("language") or "auto").strip().lower()
+        if lang_pref not in ("auto", "tr", "en"):
+            lang_pref = "auto"
+        self._settings["language"] = lang_pref
+        self._settings["effective_language"] = resolve_effective_language(lang_pref)
+        if not str(self._settings.get("translation_target_lang") or "").strip():
+            self._settings["translation_target_lang"] = "Türkçe"
         self._settings["lan_ip"] = get_lan_ip()
         self._settings["lan_port"] = SERVER_PORT
         self._settings["lan_server_url"] = f"http://{get_lan_ip()}:{SERVER_PORT}"
@@ -14100,6 +14566,12 @@ class AppApi:
             if "library_dir" in new_settings and new_settings["library_dir"]:
                 new_settings["library_dir"] = ensure_library_directories(new_settings["library_dir"])
                 invalidate_library_cache()
+            if "language" in new_settings:
+                lp = str(new_settings.get("language") or "auto").strip().lower()
+                new_settings["language"] = lp if lp in ("auto", "tr", "en") else "auto"
+            if "translation_target_lang" in new_settings:
+                tl = str(new_settings.get("translation_target_lang") or "").strip()
+                new_settings["translation_target_lang"] = tl if tl else "Türkçe"
             if "cli_model" in new_settings:
                 cm = str(new_settings.get("cli_model") or "").strip()
                 if cm.lower() in ("", "default"):

@@ -2284,6 +2284,241 @@ class RevsNovelStudioV05Tests(unittest.TestCase):
         finally:
             self.api.save_settings(orig_settings)
 
+    def test_31_ecosystem_prefs_lcid_resolution_and_ssr_lang(self):
+        """ecosystem_prefs.json önceliği, 'auto' Windows LCID çözümleme, iki bağımsız dil ayarı ve SSR <html lang='en'> doğrulanır."""
+        import urllib.request
+        from unittest.mock import patch, MagicMock
+
+        orig_settings = dict(self.api._settings)
+        orig_prefs = novel_main.REVS_ECOSYSTEM_PREFS_FILE
+        tmp_prefs = os.path.join(self.temp_root, "ecosystem_prefs_test.json")
+        try:
+            self.assertEqual(novel_main.DEFAULT_SETTINGS.get("language"), "auto")
+            self.assertEqual(novel_main.DEFAULT_SETTINGS.get("translation_target_lang"), "Türkçe")
+
+            # 1) Doğrudan 'tr' / 'en'
+            self.assertEqual(novel_main.resolve_effective_language("tr"), "tr")
+            self.assertEqual(novel_main.resolve_effective_language("en"), "en")
+
+            # 2) ecosystem_prefs.json önceliği
+            novel_main.REVS_ECOSYSTEM_PREFS_FILE = tmp_prefs
+            with open(tmp_prefs, "w", encoding="utf-8") as f:
+                json.dump({"effective_language": "en"}, f)
+            self.assertEqual(novel_main.resolve_effective_language("auto"), "en")
+
+            with open(tmp_prefs, "w", encoding="utf-8") as f:
+                json.dump({"effective_language": "tr"}, f)
+            self.assertEqual(novel_main.resolve_effective_language("auto"), "tr")
+
+            # 3) ecosystem_prefs.json yokken Windows LCID algılama (0x041F -> tr, 0x0409 -> en)
+            os.remove(tmp_prefs)
+            if sys.platform == "win32":
+                import ctypes
+                fake_k32 = MagicMock()
+                fake_k32.GetUserDefaultUILanguage.return_value = 0x041F
+                with patch.object(ctypes.windll, "kernel32", fake_k32):
+                    self.assertEqual(novel_main.resolve_effective_language("auto"), "tr")
+                fake_k32.GetUserDefaultUILanguage.return_value = 0x0409
+                with patch.object(ctypes.windll, "kernel32", fake_k32):
+                    self.assertEqual(novel_main.resolve_effective_language("auto"), "en")
+
+            # 4) SSR <html lang="en"> ve window.__REVS_BOOT__ alanları
+            self.api.save_settings({"language": "en", "translation_target_lang": "Deutsch"})
+            for route in ("/", "/web/index.html"):
+                url = f"http://127.0.0.1:{self.port}{route}"
+                with urllib.request.urlopen(url, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    body = resp.read().decode("utf-8", errors="replace")
+                self.assertIn('<html lang="en"', body)
+                m_boot = re.search(r"window\.__REVS_BOOT__=(\{.*?\});\(function", body, re.S)
+                self.assertIsNotNone(m_boot)
+                boot_obj = json.loads(m_boot.group(1).replace("<\\/", "</"))
+                self.assertEqual(boot_obj.get("language"), "en")
+                self.assertEqual(boot_obj.get("effective_language"), "en")
+                self.assertEqual(boot_obj.get("translation_target_lang"), "Deutsch")
+        finally:
+            novel_main.REVS_ECOSYSTEM_PREFS_FILE = orig_prefs
+            if os.path.isfile(tmp_prefs):
+                try:
+                    os.remove(tmp_prefs)
+                except Exception:
+                    pass
+            self.api.save_settings(orig_settings)
+
+    def test_32_web_i18n_tr_en_key_parity(self):
+        """web/i18n.js içindeki tr ve en sözlük anahtarları %100 birebir eşleşmeli ve RevsI18n API'si eksiksiz olmalıdır."""
+        import subprocess
+        i18n_path = os.path.join(WORKSPACE_DIR, "web", "i18n.js")
+        self.assertTrue(os.path.isfile(i18n_path))
+        js_check = (
+            "global.window={};"
+            "global.document={documentElement:{getAttribute:()=>'tr',setAttribute:()=>{}},querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null};"
+            f"require({json.dumps(i18n_path)});"
+            "const api=window.RevsI18n;"
+            "const tr=Object.keys(api.DICT.tr).sort();"
+            "const en=Object.keys(api.DICT.en).sort();"
+            "const onlyTr=tr.filter(k=>!en.includes(k));"
+            "const onlyEn=en.filter(k=>!tr.includes(k));"
+            "console.log(JSON.stringify({hasT:typeof api.t==='function',hasApply:typeof api.applyTranslations==='function',hasGet:typeof api.getLang==='function',hasSet:typeof api.setLang==='function',trCount:tr.length,enCount:en.length,onlyTr,onlyEn}));"
+        )
+        proc = subprocess.run(["node", "-e", js_check], capture_output=True, text=True, timeout=10)
+        self.assertEqual(proc.returncode, 0, f"node kontrolü başarısız: {proc.stderr}")
+        info = json.loads(proc.stdout.strip())
+        self.assertTrue(info["hasT"] and info["hasApply"] and info["hasGet"] and info["hasSet"])
+        self.assertGreater(info["trCount"], 150)
+        self.assertEqual(info["trCount"], info["enCount"])
+        self.assertEqual(info["onlyTr"], [])
+        self.assertEqual(info["onlyEn"], [])
+
+    def test_33_two_tier_translation_prompts_and_glossary_isolation(self):
+        """Türkçe hedef dilde altın standart prompt + glossary.json korunmalı; Almanca/özel dilde İngilizce evrensel prompt + glossary_<slug>.json ayrımı çalışmalıdır."""
+        engine = novel_main.NovelTranslationEngine
+        self.assertTrue(novel_main.is_turkish_target("Türkçe"))
+        self.assertTrue(novel_main.is_turkish_target("turkish"))
+        self.assertTrue(novel_main.is_turkish_target("tr"))
+        self.assertFalse(novel_main.is_turkish_target("Deutsch"))
+        self.assertFalse(novel_main.is_turkish_target("English"))
+        self.assertFalse(novel_main.is_turkish_target("Italiano"))
+
+        # Katman 1: Türkçe altın prompt korunumu
+        tr_turbo, tr_l1, tr_l2 = engine._build_prompts({"Fool": "Aptal"}, target_name="Türkçe")
+        self.assertIn("ADLANDIRMA, UNVAN VE KAVRAM SÖZLÜĞÜ", tr_turbo)
+        self.assertIn("UTF-8 TÜRKÇE HARF KURALI", tr_l1)
+        self.assertIn("YASAKLI CALQUE", tr_l2)
+
+        # Katman 2: Almanca & serbest dilde evrensel İngilizce edebi prompt (Türkçe kuralları içermemeli)
+        for custom_lang in ("Deutsch", "Italiano", "日本語"):
+            u_turbo, u_l1, u_l2 = engine._build_prompts({"Shadow Guild": "Schattengilde"}, target_name=custom_lang)
+            for p_txt in (u_turbo, u_l1, u_l2):
+                self.assertIn("LITERARY WEB NOVEL TRANSLATION RULES", p_txt)
+                self.assertIn(custom_lang, p_txt)
+                self.assertNotIn("UTF-8 TÜRKÇE HARF KURALI", p_txt)
+                self.assertNotIn("Özne + Tümleç", p_txt)
+                self.assertNotIn("CİNS İSİMLERE KESME", p_txt)
+
+        # Dil bazlı sözlük dosya ayrımı: Türkçe -> glossary.json, Deutsch -> glossary_deutsch.json
+        res_c = self.api.create_custom_novel("Glossary Isolation Novel", "Author", "Test")
+        self.assertTrue(res_c.get("success"))
+        nid = res_c["novel_id"]
+        ndir, _ = self.api._resolve_novel_dir(nid)
+        try:
+            self.api.save_novel_glossary(nid, {"Aurora Order": "Aurora Tarikatı"}, target_lang="Türkçe")
+            self.api.save_novel_glossary(nid, {"Aurora Order": "Aurora-Orden"}, target_lang="Deutsch")
+            self.api.save_novel_glossary(nid, {"Aurora Order": "Order of Aurora"}, target_lang="English")
+
+            self.assertTrue(os.path.isfile(os.path.join(ndir, "glossary.json")))
+            self.assertTrue(os.path.isfile(os.path.join(ndir, "glossary_deutsch.json")))
+            self.assertTrue(os.path.isfile(os.path.join(ndir, "glossary_english.json")))
+
+            g_tr = self.api.get_novel_glossary(nid, target_lang="Türkçe")["glossary"]
+            g_de = self.api.get_novel_glossary(nid, target_lang="Deutsch")["glossary"]
+            self.assertEqual(g_tr.get("Aurora Order"), "Aurora Tarikatı")
+            self.assertEqual(g_de.get("Aurora Order"), "Aurora-Orden")
+        finally:
+            if ndir and os.path.isdir(ndir):
+                shutil.rmtree(ndir, ignore_errors=True)
+            novel_main.invalidate_library_cache()
+
+    def test_34_zero_quota_pass_through_and_translated_lang_cache_isolation(self):
+        """original modda ve İngilizce kaynak + English hedefte 0 API çağrısı ile geçiş olmalı; translated_lang uyuşmazlığında eski Türkçe önbellek başka dile sızmamalıdır."""
+        from unittest.mock import patch
+
+        orig_settings = dict(self.api._settings)
+        self.api.save_settings({
+            "gemini_api_key": "AIzaSyMockPassThroughKey0000000000000",
+            "use_gemini_cli": False,
+            "allow_fallback_translate": False,
+            "translation_mode": "turbo",
+        })
+        res_c = self.api.create_custom_novel("PassThrough Cache Novel", "Tester", "English novel")
+        self.assertTrue(res_c.get("success"))
+        nid = res_c["novel_id"]
+        ndir, _ = self.api._resolve_novel_dir(nid)
+        ch_dir = os.path.join(ndir, "chapters")
+        try:
+            en_text = (
+                "The obsidian sky above the ancient tower shimmered with silver moonlight.\n\n"
+                "He stepped across the threshold and whispered the forgotten oath into the wind."
+            )
+            self.api.add_custom_chapter(nid, 1, "Chapter 1: Silver Threshold", en_text)
+
+            api_calls = []
+
+            def _boom_call(*args, **kwargs):
+                api_calls.append((args, kwargs))
+                raise AssertionError("Pass-through sırasında API kesinlikle çağrılmamalıydı!")
+
+            # 1) target_lang == 'original' -> 0 API çağrısı
+            with patch.object(novel_main.NovelTranslationEngine, "call_gemini_json", side_effect=_boom_call):
+                r_orig = self.api.translate_chapter(nid, 1, target_lang="original")
+                self.assertTrue(r_orig.get("success"))
+                self.assertTrue(r_orig.get("pass_through"))
+                self.assertEqual(r_orig.get("translated_lang"), "original")
+                self.assertEqual(len(api_calls), 0)
+
+                # 2) İngilizce kaynak + hedef 'English' -> 0 API çağrısı
+                r_en = self.api.translate_chapter(nid, 1, target_lang="English")
+                self.assertTrue(r_en.get("success"))
+                self.assertTrue(r_en.get("pass_through"))
+                self.assertEqual(r_en.get("translated_lang"), "English")
+                self.assertIn("obsidian sky", " ".join(r_en["chapter"]["paragraphs"]))
+                self.assertEqual(len(api_calls), 0)
+
+            # 3) Eski (translated_lang alanı olmayan) Türkçe önbellek -> yalnızca Türkçe'ye eşleşmeli, Deutsch'a sızmamalı!
+            legacy_tr = {
+                "num": 1,
+                "lang": "tr",
+                "title": "Bölüm 1: Gümüş Eşik [TR]",
+                "paragraphs": ["Kadim kulenin üzerindeki obsidyen gökyüzü gümüş ay ışığıyla parladı."],
+                "content_html": "<p>Kadim kulenin üzerindeki obsidyen gökyüzü gümüş ay ışığıyla parladı.</p>",
+                "engine": "Gemini AI (gemini-flash-lite-latest)",
+                "ts": 1000.0,
+            }
+            novel_main.atomic_write_json(os.path.join(ch_dir, "ch_0001_TR.json"), legacy_tr)
+            ok_tr, _, _ = self.api._has_valid_saved_translation(ndir, {"num": 1, "file_name": "ch_0001.json"}, target_lang="Türkçe", sync_if_needed=False)
+            ok_de, _, _ = self.api._has_valid_saved_translation(ndir, {"num": 1, "file_name": "ch_0001.json"}, target_lang="Deutsch", sync_if_needed=False)
+            self.assertTrue(ok_tr, "Eski translated_lang'siz Türkçe kayıt geriye uyumlu olarak Türkçe ile eşleşmeli")
+            self.assertFalse(ok_de, "Eski Türkçe kayıt Deutsch hedef diline sızmamalı")
+
+            # Yanlışlıkla deutsch dosyasına Türkçe etiketli veri konsa bile reddedilmeli
+            bad_de = dict(legacy_tr)
+            bad_de["translated_lang"] = "Türkçe"
+            novel_main.atomic_write_json(os.path.join(ch_dir, "ch_0001_DEUTSCH.json"), bad_de)
+            ok_de_bad, _, _ = self.api._has_valid_saved_translation(ndir, {"num": 1, "file_name": "ch_0001.json"}, target_lang="Deutsch", sync_if_needed=False)
+            self.assertFalse(ok_de_bad, "translated_lang uyuşmazlığında eski Türkçe önbellek Deutsch olarak sunulmamalı")
+
+            # Şimdi Deutsch çevirisi yapıldığında yeni önbellek + glossary_deutsch.json oluşmalı ve Türkçe korunmalı
+            def _mock_de_gemini(api_key, model_name, sys_inst, user_prompt, **kwargs):
+                self.assertIn("Deutsch", sys_inst)
+                return {
+                    "title": "Kapitel 1: Silberne Schwelle",
+                    "paragraphs": [
+                        "Der Obsidianhimmel über dem uralten Turm schimmerte im silbernen Mondlicht.",
+                        "Er trat über die Schwelle und flüsterte den vergessenen Eid in den Wind."
+                    ],
+                    "new_glossary": {"Silver Threshold": "Silberne Schwelle"},
+                }
+
+            with patch.object(novel_main.NovelTranslationEngine, "call_gemini_json", side_effect=_mock_de_gemini):
+                r_de = self.api.translate_chapter(nid, 1, target_lang="Deutsch")
+                self.assertTrue(r_de.get("success"))
+                self.assertEqual(r_de.get("translated_lang"), "Deutsch")
+                self.assertIn("Obsidianhimmel", " ".join(r_de["chapter"]["paragraphs"]))
+                self.assertTrue(os.path.isfile(os.path.join(ch_dir, "ch_0001_DEUTSCH.json")))
+                self.assertTrue(os.path.isfile(os.path.join(ch_dir, "ch_0001_TR.json")))
+                self.assertTrue(os.path.isfile(os.path.join(ndir, "glossary_deutsch.json")))
+                with open(os.path.join(ch_dir, "ch_0001_DEUTSCH.json"), "r", encoding="utf-8") as df:
+                    de_saved = json.load(df)
+                self.assertEqual(de_saved.get("translated_lang"), "Deutsch")
+                # Eski Türkçe çeviri hâlâ sağlam
+                r_tr_check = self.api.get_chapter_content(nid, 1, view_lang="tr", silent_background=True)
+                self.assertIn("obsidyen gökyüzü", " ".join(r_tr_check["chapter"]["paragraphs"]))
+        finally:
+            self.api.save_settings(orig_settings)
+            if ndir and os.path.isdir(ndir):
+                shutil.rmtree(ndir, ignore_errors=True)
+            novel_main.invalidate_library_cache()
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

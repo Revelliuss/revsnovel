@@ -375,7 +375,7 @@
 
               <div class="probe-actions-bar">
                 <div class="range-selector">
-                  <label>Aralık:</label>
+                  <label data-i18n="dl.range_label">Aralık:</label>
                   <input type="number" id="inp-range-start" class="num-input" value="1" min="1" />
                   <span>—</span>
                   <input type="number" id="inp-range-end" class="num-input" value="50" min="1" />
@@ -383,9 +383,9 @@
                 </div>
 
                 <div class="range-selector" id="chain-download-box">
-                  <label>Zincirleme Takip:</label>
+                  <label data-i18n="dl.chain_label">Zincirleme Takip:</label>
                   <input type="number" id="inp-chain-count" class="num-input" value="1" min="1" max="500" />
-                  <span>Bölüm</span>
+                  <span data-i18n="dl.chapter_unit">Bölüm</span>
                 </div>
 
                 <div class="probe-main-btns">
@@ -395,7 +395,7 @@
                     <option value="Tamamlandı">Tamamlandı</option>
                   </select>
                   <button class="btn btn-secondary" id="btn-read-first-probed">📖 İlk Bölümü Oku</button>
-                  <button class="btn btn-primary" id="btn-download-selected">⬇️ İndir (<span id="probe-selected-count">0</span>)</button>
+                  <button class="btn btn-primary" id="btn-download-selected"><span data-i18n="dl.download_btn">⬇️ İndir</span> (<span id="probe-selected-count">0</span>)</button>
                 </div>
               </div>
             </div>
@@ -797,12 +797,12 @@
           <div class="card tools-section-card">
             <div class="tools-section-head">
               <div>
-                <h3>🧹 Şişkinlik &amp; Gürültü Kayıtları</h3>
-                <p class="tools-section-desc">Yiyecek/içecek, meslek, sıradan tamlama, renk/sıfat, ders adı, hitap varyantı ve ters/Türkçe ekli kayıtlar.</p>
+                <h3 data-i18n="tools.bloat_title">🧹 Şişkinlik &amp; Gürültü Kayıtları</h3>
+                <p class="tools-section-desc" data-i18n="tools.bloat_desc">Yiyecek/içecek, meslek, sıradan tamlama, renk/sıfat, ders adı, hitap varyantı ve ters/Türkçe ekli kayıtlar.</p>
               </div>
               <div class="tools-section-actions">
                 <select id="sel-tools-bloat-cat" class="form-control tools-cat-select">
-                  <option value="all">Tüm Kategoriler</option>
+                  <option value="all" data-i18n="tools.all_cats">Tüm Kategoriler</option>
                 </select>
                 <button class="btn btn-secondary btn-sm" id="btn-tools-bloat-select-all">Tümünü Seç</button>
                 <button class="btn btn-secondary btn-sm" id="btn-tools-bloat-select-none">Bırak</button>
@@ -810,7 +810,7 @@
               </div>
             </div>
             <div id="tools-bloat-list" class="tools-list-box">
-              <div class="tools-empty-hint">Analiz etmek için "Sözlüğü Analiz Et" butonuna tıklayın.</div>
+              <div class="tools-empty-hint" data-i18n="tools.bloat_hint">Analiz etmek için "Sözlüğü Analiz Et" butonuna tıklayın.</div>
             </div>
           </div>
 
@@ -818,15 +818,15 @@
           <div class="card tools-section-card">
             <div class="tools-section-head">
               <div>
-                <h3>🧬 Kök Kopyaları (Aynı Çeviriye Sahip Fazla Varyantlar)</h3>
-                <p class="tools-section-desc">Aynı köke ve aynı Türkçe karşılığa sahip gereksiz önek/çoğul kopyalarını tek yalın kök kayda indirger.</p>
+                <h3 data-i18n="tools.dupes_title">🧬 Kök Kopyaları (Aynı Çeviriye Sahip Fazla Varyantlar)</h3>
+                <p class="tools-section-desc" data-i18n="tools.dupes_desc">Aynı köke ve aynı Türkçe karşılığa sahip gereksiz önek/çoğul kopyalarını tek yalın kök kayda indirger.</p>
               </div>
               <div class="tools-section-actions">
                 <button class="btn btn-primary btn-sm" id="btn-tools-dedupe-all" disabled>🧬 Tüm Kopyaları Tek Köke İndirge</button>
               </div>
             </div>
             <div id="tools-dupes-list" class="tools-list-box">
-              <div class="tools-empty-hint">Henüz analiz yapılmadı.</div>
+              <div class="tools-empty-hint" data-i18n="tools.not_analyzed">Henüz analiz yapılmadı.</div>
             </div>
           </div>
 
@@ -834,19 +834,19 @@
           <div class="card tools-section-card">
             <div class="tools-section-head">
               <div>
-                <h3>⚖️ Çelişkili Kökler (Farklı Türkçe Karşılıklar)</h3>
-                <p class="tools-section-desc">Aynı kökte farklı çeviriler (ör. Bay Fool vs Bay Aptal) için tek kesin karar seçin; isterseniz eski çevrilmiş bölümleri de güncelleyin.</p>
+                <h3 data-i18n="tools.conflicts_title">⚖️ Çelişkili Kökler (Farklı Türkçe Karşılıklar)</h3>
+                <p class="tools-section-desc" data-i18n="tools.conflicts_desc">Aynı kökte farklı çeviriler (ör. Bay Fool vs Bay Aptal) için tek kesin karar seçin; isterseniz eski çevrilmiş bölümleri de güncelleyin.</p>
               </div>
               <div class="tools-section-actions">
                 <label class="tools-inline-check">
                   <input type="checkbox" id="chk-tools-conflict-sync-all" checked />
-                  <span>Eski çevirilerde de güncelle</span>
+                  <span data-i18n="tools.sync_old">Eski çevirilerde de güncelle</span>
                 </label>
                 <button class="btn btn-primary btn-sm" id="btn-tools-apply-conflicts" disabled>⚖️ Çelişkileri Uygula</button>
               </div>
             </div>
             <div id="tools-conflicts-list" class="tools-list-box">
-              <div class="tools-empty-hint">Henüz analiz yapılmadı.</div>
+              <div class="tools-empty-hint" data-i18n="tools.not_analyzed">Henüz analiz yapılmadı.</div>
             </div>
           </div>
         </div>
@@ -855,8 +855,8 @@
         <div class="tools-subpage" id="tools-sub-io">
           <div class="dual-columns-grid tools-io-grid">
             <div class="card tools-section-card tools-io-card">
-              <h3>📥 Kütüphaneye İçe Aktar</h3>
-              <p class="tools-section-desc">Bilgisayarınızdaki PDF, RevsPack/ZIP veya TXT dosyalarını otomatik bölüm tespitiyle kütüphanenize ekleyin.</p>
+              <h3 data-i18n="tools.import_title">📥 Kütüphaneye İçe Aktar</h3>
+              <p class="tools-section-desc" data-i18n="tools.import_desc">Bilgisayarınızdaki PDF, RevsPack/ZIP veya TXT dosyalarını otomatik bölüm tespitiyle kütüphanenize ekleyin.</p>
               <div class="tools-io-actions">
                 <button class="btn btn-secondary tools-io-btn" id="btn-tools-import-pdf" title="PDF Dosyalarından Kitap Aktar">
                   <span class="tools-io-icon">📕</span>
@@ -883,8 +883,8 @@
             </div>
 
             <div class="card tools-section-card tools-io-card">
-              <h3>📤 Seçili Kitabı Dışa Aktar</h3>
-              <p class="tools-section-desc">Yukarıda seçili hedef kitabı (<strong id="tools-io-selected-novel-name">Kitap seçilmedi</strong>) istediğiniz formatta dışa aktarın.</p>
+              <h3 data-i18n="tools.export_title">📤 Seçili Kitabı Dışa Aktar</h3>
+              <p class="tools-section-desc"><span data-i18n="tools.export_desc_prefix">Yukarıda seçili hedef kitabı</span> (<strong id="tools-io-selected-novel-name">Kitap seçilmedi</strong>) <span data-i18n="tools.export_desc_suffix">istediğiniz formatta dışa aktarın.</span></p>
               <div class="tools-io-actions">
                 <button class="btn btn-primary tools-io-btn" id="btn-tools-export-package">
                   <span class="tools-io-icon">📦</span>
@@ -931,8 +931,8 @@
           <div class="card tools-section-card">
             <div class="tools-section-head">
               <div>
-                <h3>🔁 Novel Geneli Bul &amp; Güncelle</h3>
-                <p class="tools-section-desc">Seçili kitabın çevrilmiş tüm Türkçe bölümlerinde tek hamlede önizlemeli ve atomik terim güncellemesi yapın.</p>
+                <h3 data-i18n="tools.replace_title">🔁 Novel Geneli Bul &amp; Güncelle</h3>
+                <p class="tools-section-desc" data-i18n="tools.replace_desc">Seçili kitabın çevrilmiş tüm Türkçe bölümlerinde tek hamlede önizlemeli ve atomik terim güncellemesi yapın.</p>
               </div>
             </div>
             <div class="tools-replace-grid">
@@ -948,7 +948,7 @@
             <div class="tools-replace-actions">
               <label class="tools-inline-check">
                 <input type="checkbox" id="chk-tools-case" />
-                <span>Büyük/küçük harf duyarlı</span>
+                <span data-i18n="tools.case_sensitive">Büyük/küçük harf duyarlı</span>
               </label>
               <div class="tools-section-actions">
                 <button class="btn btn-secondary" id="btn-tools-replace-preview">🔍 Önizle</button>
@@ -956,7 +956,7 @@
               </div>
             </div>
             <div id="tools-replace-preview-box" class="tools-preview-box">
-              <div class="tools-empty-hint">Önce eski ve yeni metni girip "Önizle" butonuna tıklayın; etkilenecek bölüm sayısı ve ilk 5 örnek burada görünecektir.</div>
+              <div class="tools-empty-hint" data-i18n="tools.replace_hint">Önce eski ve yeni metni girip "Önizle" butonuna tıklayın; etkilenecek bölüm sayısı ve ilk 5 örnek burada görünecektir.</div>
             </div>
           </div>
         </div>
@@ -966,15 +966,15 @@
           <div class="card setting-card">
             <div class="model-stats-header">
               <div>
-                <h3 style="margin:0;">📊 Kitap Bazlı Model Dağılımı</h3>
-                <small style="color:var(--text-muted);">Seçili kitabın hangi bölümlerinin hangi yapay zekâ modeliyle çevrildiğini inceleyin ve gerekirse tek bir modelin çevirilerini temizleyin.</small>
+                <h3 style="margin:0;" data-i18n="tools.models_title">📊 Kitap Bazlı Model Dağılımı</h3>
+                <small style="color:var(--text-muted);" data-i18n="tools.models_desc">Seçili kitabın hangi bölümlerinin hangi yapay zekâ modeliyle çevrildiğini inceleyin ve gerekirse tek bir modelin çevirilerini temizleyin.</small>
               </div>
               <div class="model-stats-controls">
                 <button class="btn btn-secondary btn-sm" id="btn-model-stats-refresh" type="button">🔄 Yenile</button>
               </div>
             </div>
 
-            <div id="model-stats-summary" class="model-stats-summary">
+            <div id="model-stats-summary" class="model-stats-summary" data-i18n="tools.no_book">
               Henüz kitap seçilmedi.
             </div>
 
@@ -984,7 +984,7 @@
               <div id="model-stats-detail-panel" class="model-stats-detail hidden">
                 <div class="model-stats-detail-header">
                   <div>
-                    <h4 id="model-stats-selected-title" style="margin:0;font-size:14px;">Model Seçilmedi</h4>
+                    <h4 id="model-stats-selected-title" style="margin:0;font-size:14px;" data-i18n="tools.no_model">Model Seçilmedi</h4>
                     <small id="model-stats-selected-subtitle" style="color:var(--text-muted);font-size:11.5px;"></small>
                   </div>
                   <button class="btn btn-danger btn-sm" id="btn-model-stats-delete-model" type="button">
@@ -1007,17 +1007,17 @@
           <div class="card tools-section-card">
             <div class="tools-section-head">
               <div>
-                <h3>🧪 Çeviri &amp; Sözlük Laboratuvarı</h3>
-                <p class="tools-section-desc">Uzun novel çevirmeden 0 kotalı kök/filtre testini veya 12 cümlelik canlı AI altın testini tek tıkla çalıştırın (gerçek kütüphaneye dokunmaz).</p>
+                <h3 data-i18n="tools.lab_title">🧪 Çeviri &amp; Sözlük Laboratuvarı</h3>
+                <p class="tools-section-desc" data-i18n="tools.lab_desc">Uzun novel çevirmeden 0 kotalı kök/filtre testini veya 12 cümlelik canlı AI altın testini tek tıkla çalıştırın (gerçek kütüphaneye dokunmaz).</p>
               </div>
               <div class="tools-section-actions">
                 <button class="btn btn-secondary" id="btn-tools-lab-offline">⚡ Kural &amp; Filtre Testi (0 Kota)</button>
                 <button class="btn btn-primary" id="btn-tools-lab-live">🚀 Canlı 12 Cümle Altın Testi (AI)</button>
               </div>
             </div>
-            <div id="tools-lab-status" class="tools-meta-pill" style="margin-bottom:12px;">Hazır</div>
+            <div id="tools-lab-status" class="tools-meta-pill" style="margin-bottom:12px;" data-i18n="tools.lab_ready">Hazır</div>
             <div id="tools-lab-results" class="tools-lab-results">
-              <div class="tools-empty-hint">Yukarıdaki butonlardan birine tıklayarak laboratuvar testini başlatabilirsiniz.</div>
+              <div class="tools-empty-hint" data-i18n="tools.lab_hint">Yukarıdaki butonlardan birine tıklayarak laboratuvar testini başlatabilirsiniz.</div>
             </div>
           </div>
         </div>
@@ -1039,17 +1039,50 @@
         </div>
 
         <div class="settings-subpage active" id="sub-ceviri">
+          <!-- ÇİFT BAĞIMSIZ DİL AYARLARI KARTI (ARAYÜZ DİLİ & ÇEVİRİ HEDEF DİLİ) -->
+          <div class="card setting-card" id="card-language-settings" style="margin-bottom: 16px;">
+            <div class="setting-header-group" style="margin-bottom: 12px;">
+              <h3 data-i18n="settings.lang_card_title">🌐 Dil Ayarları (Arayüz &amp; Çeviri Hedef Dili)</h3>
+            </div>
+            <div class="dual-columns-grid">
+              <div>
+                <label for="sel-ui-language" data-i18n="settings.ui_lang_label" style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🖥️ Arayüz Dili (UI Language):</label>
+                <select id="sel-ui-language" class="form-control" style="width:100%;">
+                  <option value="auto" selected>Otomatik (Sistem)</option>
+                  <option value="tr">Türkçe</option>
+                  <option value="en">English</option>
+                </select>
+                <div data-i18n="settings.ui_lang_hint" style="font-size:11px;color:var(--text-muted);margin-top:5px;line-height:1.4;">Arayüz dili çeviri hedef dilinden tamamen bağımsızdır; değiştiği an sayfa yenilenmeden uygulanır.</div>
+              </div>
+              <div>
+                <label for="sel-translation-target-lang" data-i18n="settings.target_lang_label" style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">📖 Çeviri Hedef Dili (Translation Target):</label>
+                <select id="sel-translation-target-lang" class="form-control" style="width:100%;">
+                  <option value="Türkçe" selected>Türkçe</option>
+                  <option value="English">English</option>
+                  <option value="Deutsch">Deutsch</option>
+                  <option value="Español">Español</option>
+                  <option value="Français">Français</option>
+                  <option value="Русский">Русский</option>
+                  <option value="original">Orijinal — Çeviri Kapalı (0 Kota)</option>
+                  <option value="__custom__">Diğer / Özel...</option>
+                </select>
+                <input type="text" id="inp-translation-target-custom" class="form-control hidden" style="width:100%;margin-top:8px;" placeholder="Özel hedef dil yazın (örn: Italiano, Polski, Português, 日本語)" autocomplete="off" spellcheck="false" />
+                <div data-i18n="settings.target_lang_hint" style="font-size:11px;color:var(--text-muted);margin-top:5px;line-height:1.4;">Türkçe seçiliyken altın standart Türkçe edebi motor çalışır; diğer tüm dillerde evrensel İngilizce edebi motor ve ayrı sözlük kullanılır.</div>
+              </div>
+            </div>
+          </div>
+
           <div class="card setting-card">
             <div class="setting-header-group" style="margin-bottom: 14px;">
-              <h3>🤖 Google Gemini AI & Edebi Çeviri Motoru</h3>
+              <h3 data-i18n="settings.ai_card_title">🤖 Google Gemini AI &amp; Edebi Çeviri Motoru</h3>
             </div>
 
             <!-- GOOGLE GEMINI AI BÖLÜMÜ -->
             <div style="margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,0.02);">
               <div class="setting-header-group" style="margin-bottom: 8px;">
-                <h4 style="margin:0;font-size:13.5px;color:var(--text-main);">🤖 Google Gemini AI (AI Studio & Flash Modelleri)</h4>
+                <h4 data-i18n="settings.ai_studio_title" style="margin:0;font-size:13.5px;color:var(--text-main);">🤖 Google Gemini AI (AI Studio &amp; Flash Modelleri)</h4>
               </div>
-              <label style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🔑 Gemini API Anahtarı (API Key):</label>
+              <label data-i18n="settings.apikey_label" style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🔑 Gemini API Anahtarı (API Key):</label>
               <div class="folder-select-box" style="margin-bottom:8px;">
                 <input type="password" id="inp-gemini-apikey" placeholder="AIzaSy... (Çoklu ücretsiz anahtar için virgülle ayırabilirsiniz)" autocomplete="new-password" spellcheck="false" />
                 <button class="btn btn-secondary" id="btn-toggle-apikey-vis" title="Göster / Gizle">👁️</button>
@@ -1070,10 +1103,10 @@
                     <option value="gemini-flash-latest">Hareketli Alias — En Güncel Flash</option>
                     <option value="gemini-cli-oauth">PowerShell Gemini CLI (Google Hesabı OAuth)</option>
                   </datalist>
-                  <div id="gemini-models-source-hint" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Varsayılan: Hareketli aliaslar aktif; API anahtarıyla canlı liste çekilebilir veya özel model adı yazılabilir.</div>
+                  <div id="gemini-models-source-hint" data-i18n="settings.gemini_models_hint" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Varsayılan: Hareketli aliaslar aktif; API anahtarıyla canlı liste çekilebilir veya özel model adı yazılabilir.</div>
                 </div>
                 <div>
-                  <label style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">⚡ Çeviri Hız & Motor Modu:</label>
+                  <label data-i18n="settings.tr_mode_label" style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">⚡ Çeviri Hız & Motor Modu:</label>
                   <select id="sel-translation-mode" class="form-control" style="width:100%;">
                     <option value="deep" selected>⭐ Derin 3-Aşama Modu (Tavsiye Edilen: Taslak + Edebi Stilist + Deyim & Dilbilgisi Hakemi)</option>
                     <option value="turbo">⚡ Turbo Edebi Mod (Hızlı - Tek Geçiş)</option>
@@ -1084,7 +1117,7 @@
 
             <div class="dual-columns-grid" style="margin-top:12px;">
               <div>
-                <label style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🌐 İndirirken Otomatik Çevir ve Kaydet:</label>
+                <label data-i18n="settings.auto_tr_label" style="display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">🌐 İndirirken Otomatik Çevir ve Kaydet:</label>
                 <select id="sel-auto-translate" class="form-control" style="width:100%;">
                   <option value="none" selected>Kapalı (İstediğimde Çevir)</option>
                   <option value="tr">🇹🇷 İndirirken [TR] Versiyonunu da Oluştur</option>
@@ -1092,8 +1125,8 @@
                 </select>
               </div>
               <div style="display:flex;align-items:flex-end;">
-                <div style="font-size:11.5px;color:var(--text-muted);line-height:1.4;background:rgba(var(--accent-rgb),0.08);padding:8px 12px;border-radius:6px;border:1px solid var(--border);">
-                  💡 <strong>Turbo Mod:</strong> Edebi akıcılık ve yasaklı calque kurallarını tek bir usta hamlede birleştirir; 1000+ bölümü saatler yerine dakikalar içinde çevirir.
+                <div data-i18n="settings.turbo_tip" style="font-size:11.5px;color:var(--text-muted);line-height:1.4;background:rgba(var(--accent-rgb),0.08);padding:8px 12px;border-radius:6px;border:1px solid var(--border);">
+                  💡 Turbo Mod: Edebi akıcılık ve yasaklı calque kurallarını tek bir usta hamlede birleştirir; 1000+ bölümü saatler yerine dakikalar içinde çevirir.
                 </div>
               </div>
             </div>
@@ -1102,7 +1135,7 @@
               <label class="switch-container">
                 <input type="checkbox" id="chk-auto-glossary" checked />
                 <span class="switch-slider"></span>
-                <span class="switch-label">Yeni özel isim ve terimleri otomatik öğrenip Novel Sözlüğüne ekle</span>
+                <span class="switch-label" data-i18n="settings.auto_glossary">Yeni özel isim ve terimleri otomatik öğrenip Novel Sözlüğüne ekle</span>
               </label>
             </div>
 
@@ -1110,7 +1143,7 @@
               <label class="switch-container">
                 <input type="checkbox" id="chk-allow-fallback-translate" />
                 <span class="switch-slider"></span>
-                <span class="switch-label">Google Translate (Fallback) Yedek Çevirisini Kullan (Kapalıysa kota dolduğunda asla Translate'e düşmez)</span>
+                <span class="switch-label" data-i18n="settings.allow_fallback">Google Translate (Fallback) Yedek Çevirisini Kullan (Kapalıysa kota dolduğunda asla Translate'e düşmez)</span>
               </label>
             </div>
 
@@ -1119,15 +1152,15 @@
                 <label class="switch-container" style="margin:0;">
                   <input type="checkbox" id="chk-use-gemini-cli" />
                   <span class="switch-slider"></span>
-                  <span class="switch-label"><strong>⚡ PowerShell Gemini CLI (Google Hesabı OAuth)</strong></span>
+                  <span class="switch-label"><strong data-i18n="settings.cli_title">⚡ PowerShell Gemini CLI (Google Hesabı OAuth)</strong></span>
                 </label>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <button class="btn btn-secondary btn-sm" id="btn-refresh-cli-models" type="button" style="font-weight:600;">🔄 CLI Modellerini Keşfet</button>
                   <button class="btn btn-secondary btn-sm" id="btn-test-gemini-cli" type="button" style="font-weight:600;">🧪 CLI Bağlantısını Test Et</button>
                 </div>
               </div>
-              <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.45;">
-                Google AI Studio API anahtarına ek olarak kişisel Google hesabınızın (Antigravity CLI / OAuth) kotasını çeviri havuzuna (<code>lite_group</code>) dahil eder. <strong>Otomatik (auto)</strong> seçiliyken <code>--model</code> bayrağı gönderilmez ve CLI kendi güncel varsayılan modeliyle çalışır.
+              <div data-i18n="settings.cli_desc" style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.45;">
+                Google AI Studio API anahtarına ek olarak kişisel Google hesabınızın (Antigravity CLI / OAuth) kotasını çeviri havuzuna dahil eder. Otomatik (auto) seçiliyken --model bayrağı gönderilmez ve CLI kendi güncel varsayılan modeliyle çalışır.
               </div>
               <div class="dual-columns-grid" style="margin-top:10px;">
                 <div>
@@ -1160,8 +1193,8 @@
           <div class="card setting-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
               <div>
-                <h3 style="margin:0;">📊 Çeviri Telemetri, Model Kotaları &amp; Loglar</h3>
-                <small style="color:var(--text-muted);">Tüm Gemini modellerinin anlık kota durumları, yanıt süreleri ve detaylı adım logları</small>
+                <h3 style="margin:0;" data-i18n="settings.telem_title">📊 Çeviri Telemetri, Model Kotaları &amp; Loglar</h3>
+                <small style="color:var(--text-muted);" data-i18n="settings.telem_desc">Tüm Gemini modellerinin anlık kota durumları, yanıt süreleri ve detaylı adım logları</small>
               </div>
               <div style="display:flex;gap:8px;">
                 <button class="btn btn-secondary btn-sm" id="btn-telemetry-refresh-sub">🔄 Yenile</button>
@@ -1173,16 +1206,16 @@
 
             <!-- Model Durum Tablosu -->
             <div style="margin-bottom:18px;">
-              <h4 style="font-size:13px;margin-bottom:8px;color:var(--accent-hover);">🚦 Model Kota &amp; Soğuma Durumları</h4>
+              <h4 style="font-size:13px;margin-bottom:8px;color:var(--accent-hover);" data-i18n="settings.telem_models_heading">🚦 Model Kota &amp; Soğuma Durumları</h4>
               <div class="telemetry-table-wrap">
                 <table class="telemetry-table">
                   <thead>
                     <tr>
-                      <th>Model Adı</th>
-                      <th>Durum</th>
-                      <th>Kalan Soğuma</th>
-                      <th>Başarılı (200 OK)</th>
-                      <th>Kota Hatası (429)</th>
+                      <th data-i18n="settings.telem_col_model">Model Adı</th>
+                      <th data-i18n="settings.telem_col_status">Durum</th>
+                      <th data-i18n="settings.telem_col_cd">Kalan Soğuma</th>
+                      <th data-i18n="settings.telem_col_ok">Başarılı (200 OK)</th>
+                      <th data-i18n="settings.telem_col_429">Kota Hatası (429)</th>
                     </tr>
                   </thead>
                   <tbody id="telemetry-model-table-sub"></tbody>
@@ -1194,40 +1227,40 @@
             <div class="stats-cards-grid" style="margin-bottom:18px;">
               <div class="card stat-card">
                 <div class="stat-val" id="stat-avg-chapter-duration-sub">0.0s</div>
-                <div class="stat-lbl">Ortalama Bölüm Süresi</div>
+                <div class="stat-lbl" data-i18n="settings.telem_avg_ch">Ortalama Bölüm Süresi</div>
               </div>
               <div class="card stat-card">
                 <div class="stat-val" id="stat-avg-wait-sec-sub">0.0s</div>
-                <div class="stat-lbl">Ortalama Kota Beklemesi</div>
+                <div class="stat-lbl" data-i18n="settings.telem_avg_wait">Ortalama Kota Beklemesi</div>
               </div>
               <div class="card stat-card">
                 <div class="stat-val" id="stat-last-chapter-duration-sub">0.0s</div>
-                <div class="stat-lbl">Son Çevrilen Bölüm Süresi</div>
+                <div class="stat-lbl" data-i18n="settings.telem_last_ch">Son Çevrilen Bölüm Süresi</div>
               </div>
               <div class="card stat-card">
                 <div class="stat-val" id="stat-success-rate-sub">%100</div>
-                <div class="stat-lbl">Gemini Başarı Oranı</div>
+                <div class="stat-lbl" data-i18n="settings.telem_success_rate">Gemini Başarı Oranı</div>
               </div>
             </div>
 
             <!-- Canlı Adım Logları Konsolu -->
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <h4 style="font-size:13px;margin:0;color:var(--accent-hover);">📋 Canlı Çeviri Adımları (Son 200 İstek)</h4>
+                <h4 style="font-size:13px;margin:0;color:var(--accent-hover);" data-i18n="settings.telem_steps_heading">📋 Canlı Çeviri Adımları (Son 200 İstek)</h4>
                 <button class="btn btn-secondary btn-sm" id="btn-telemetry-copy-sub" style="font-size:11px;padding:3px 8px;">📋 Kopyala</button>
               </div>
               <div class="telemetry-log-console">
                 <table class="telemetry-log-table">
                   <thead>
                     <tr>
-                      <th>Zaman</th>
-                      <th>Novel &amp; Bölüm</th>
-                      <th>Aşama</th>
-                      <th>Model</th>
-                      <th>Durum</th>
-                      <th>Süre</th>
-                      <th>Bekleme</th>
-                      <th>Detay</th>
+                      <th data-i18n="settings.telem_col_time">Zaman</th>
+                      <th data-i18n="settings.telem_col_novel">Novel &amp; Bölüm</th>
+                      <th data-i18n="settings.telem_col_stage">Aşama</th>
+                      <th data-i18n="settings.telem_col_model">Model</th>
+                      <th data-i18n="settings.telem_col_status">Durum</th>
+                      <th data-i18n="settings.telem_col_dur">Süre</th>
+                      <th data-i18n="settings.telem_col_wait">Bekleme</th>
+                      <th data-i18n="settings.telem_col_detail">Detay</th>
                     </tr>
                   </thead>
                   <tbody id="telemetry-log-table-sub"></tbody>
@@ -1240,7 +1273,7 @@
         <div class="settings-subpage" id="sub-temalar">
           <div class="card setting-card">
             <div class="setting-header-group" style="margin-bottom: 18px;">
-              <h3>🎨 Arayüz Tasarım Teması</h3>
+              <h3 data-i18n="settings.themes_title">🎨 Arayüz Tasarım Teması</h3>
             </div>
 
             <div class="theme-cards-grid" id="app-theme-selector">
@@ -1277,7 +1310,7 @@
 
           <div class="card setting-card" style="margin-top: 18px;">
             <div class="setting-header-group" style="margin-bottom: 16px;">
-              <h3>🌌 Arka Plan Ambiyansı & Dokusu</h3>
+              <h3 data-i18n="settings.bg_title">🌌 Arka Plan Ambiyansı &amp; Dokusu</h3>
             </div>
 
             <div class="bg-style-grid" id="bg-style-selector">
@@ -1346,11 +1379,11 @@
 
               <div class="wallpaper-sliders-row">
                 <div class="wallpaper-slider-group">
-                  <label>Yoğunluk (Opaklık): <strong id="bg-opacity-val">22%</strong></label>
+                  <label><span data-i18n="settings.bg_opacity">Yoğunluk (Opaklık):</span> <strong id="bg-opacity-val">22%</strong></label>
                   <input type="range" id="slider-bg-opacity" class="seek-slider" min="5" max="75" value="22" />
                 </div>
                 <div class="wallpaper-slider-group">
-                  <label>Bulanıklık (Blur): <strong id="bg-blur-val">4px</strong></label>
+                  <label><span data-i18n="settings.bg_blur">Bulanıklık (Blur):</span> <strong id="bg-blur-val">4px</strong></label>
                   <input type="range" id="slider-bg-blur" class="seek-slider" min="0" max="25" value="4" />
                 </div>
               </div>
@@ -1360,14 +1393,14 @@
 
         <div class="settings-subpage" id="sub-genel">
           <div class="card setting-card">
-            <h3>📁 Novel Kütüphane Dizini (`Revs_Novel_Library`)</h3>
+            <h3 data-i18n="settings.libdir_title">📁 Novel Kütüphane Dizini (`Revs_Novel_Library`)</h3>
             <div class="folder-select-box" style="margin-top:10px;">
               <input type="text" id="inp-setting-libdir" readonly />
               <button class="btn btn-secondary" id="btn-change-libdir">Değiştir</button>
               <button class="btn btn-secondary" id="btn-open-libdir">Aç</button>
             </div>
 
-            <h3 style="margin-top:20px;">☁️ Masaüstü "bağlı drive" Yedekleme</h3>
+            <h3 style="margin-top:20px;" data-i18n="settings.drive_title">☁️ Masaüstü "bağlı drive" Yedekleme</h3>
             <div class="folder-select-box" style="margin-top:10px;">
               <input type="text" id="inp-setting-drivedir" readonly />
               <button class="btn btn-secondary" id="btn-change-drivedir">Seç</button>
@@ -1375,12 +1408,12 @@
             </div>
 
             <div class="form-group" style="margin-top:18px;">
-              <label style="display:block;margin-bottom:6px;">⚡ Eşzamanlı Bölüm İndirme Sayısı:</label>
+              <label style="display:block;margin-bottom:6px;" data-i18n="settings.concurrency_label">⚡ Eşzamanlı Bölüm İndirme Sayısı:</label>
               <select id="sel-setting-concurrency" class="form-control" style="max-width:240px;">
-                <option value="1">1 Bölüm</option>
-                <option value="2" selected>2 Bölüm (Önerilen)</option>
-                <option value="3">3 Bölüm</option>
-                <option value="5">5 Bölüm</option>
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="5">5</option>
               </select>
             </div>
           </div>
@@ -1388,13 +1421,13 @@
 
         <div class="settings-subpage" id="sub-mobil">
           <div class="card setting-card">
-            <h3>📱 Mobil Uygulama Senkronizasyonu (Wi-Fi / LAN)</h3>
-            <p style="font-size:13px;color:var(--text-muted);margin:8px 0 16px 0;line-height:1.5;">
-              Masaüstündeki tüm novel kütüphanenizi, indirdiğiniz bölümleri ve Türkçe çevirileri telefonunuza aktarmak için:
+            <h3 data-i18n="settings.mobile_title">📱 Mobil Uygulama Senkronizasyonu (Wi-Fi / LAN)</h3>
+            <p data-i18n="settings.mobile_desc" style="font-size:13px;color:var(--text-muted);margin:8px 0 16px 0;line-height:1.5;">
+              Masaüstündeki tüm novel kütüphanenizi, indirdiğiniz bölümleri ve çevirileri telefonunuza aktarmak için:
             </p>
 
             <div class="lan-sync-card">
-              <div class="lan-sync-label">Bağlantı Adresiniz:</div>
+              <div class="lan-sync-label" data-i18n="settings.mobile_url_lbl">Bağlantı Adresiniz:</div>
               <div class="lan-sync-row">
                 <input type="text" id="inp-lan-server-url" readonly class="lan-sync-input" value="http://192.168.1.X:8088" />
                 <button class="btn btn-primary" id="btn-copy-lan-url">📋 Kopyala</button>
@@ -1402,11 +1435,11 @@
             </div>
 
             <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">
-              <strong>Nasıl Kullanılır?</strong>
+              <strong data-i18n="settings.mobile_howto">Nasıl Kullanılır?</strong>
               <ol style="margin:8px 0 0 18px;padding:0;">
-                <li>Bilgisayarınız ile telefonunuzun <strong>aynı Wi-Fi ağına</strong> bağlı olduğundan emin olun.</li>
-                <li>Masaüstü Revs Novel uygulamasının açık olması yeterlidir (sunucu arka planda otomatik çalışır).</li>
-                <li>Telefondaki mobil uygulamadan <strong>Ayarlar ⚙️ &gt; Veri & Masaüstü Senkronizasyonu</strong> bölümüne yukarıdaki adresi yazıp <strong>"Bağlan &amp; Senkronize Et"</strong> butonuna dokunun.</li>
+                <li data-i18n="settings.mobile_step1">Bilgisayarınız ile telefonunuzun aynı Wi-Fi ağına bağlı olduğundan emin olun.</li>
+                <li data-i18n="settings.mobile_step2">Masaüstü Revs Novel uygulamasının açık olması yeterlidir (sunucu arka planda otomatik çalışır).</li>
+                <li data-i18n="settings.mobile_step3">Telefondaki mobil uygulamadan Ayarlar &gt; Veri &amp; Masaüstü Senkronizasyonu bölümüne yukarıdaki adresi yazıp "Bağlan &amp; Senkronize Et" butonuna dokunun.</li>
               </ol>
             </div>
           </div>
@@ -1419,7 +1452,7 @@
               <label class="switch-container">
                 <input type="checkbox" id="chk-discord-enabled" checked />
                 <span class="switch-slider"></span>
-                <span class="switch-label">Discord Entegrasyonunu Etkinleştir</span>
+                <span class="switch-label" data-i18n="settings.discord_enable">Discord Entegrasyonunu Etkinleştir</span>
               </label>
             </div>
             <div class="folder-select-box" style="margin-top:14px;">
@@ -1613,6 +1646,7 @@
 
   <div id="toast-container" class="toast-container"></div>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

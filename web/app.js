@@ -6,6 +6,10 @@
    - Kütüphane ve Bölüm Listesinde Direkt Silme Kısayolları
    ========================================================================== */
 
+const _t = (key, params) => (window.RevsI18n ? window.RevsI18n.t(key, params) : key);
+const _isEn = () => (window.RevsI18n && window.RevsI18n.getLang() === 'en');
+const PRESET_TRANSLATION_TARGET_LANGS = ['Türkçe', 'English', 'Deutsch', 'Español', 'Français', 'Русский', 'original'];
+
 const state = {
   novels: [],
   activeCategory: 'all',
@@ -47,7 +51,10 @@ const state = {
     reader_custom_bg: '',
     gemini_model: 'gemini-flash-lite-latest',
     cli_model: 'auto',
-    cli_effort: ''
+    cli_effort: '',
+    language: (window.__REVS_BOOT__?.language || 'auto'),
+    effective_language: (window.__REVS_BOOT__?.effective_language || document.documentElement.getAttribute('lang') || 'tr'),
+    translation_target_lang: (window.__REVS_BOOT__?.translation_target_lang || 'Türkçe')
   }
 };
 
@@ -304,11 +311,11 @@ function applyBackgroundAmbiance(cfg) {
   if (customUrl) {
     if (wpEl) wpEl.style.backgroundImage = `url("${customUrl}")`;
     if (previewBox) previewBox.style.backgroundImage = `url("${customUrl}")`;
-    if (pathLabel) pathLabel.textContent = customPath ? customPath.split(/[\\/]/).pop() : 'Özel görsel aktif';
+    if (pathLabel) pathLabel.textContent = customPath ? customPath.split(/[\\/]/).pop() : (_isEn() ? 'Custom image active' : 'Özel görsel aktif');
   } else {
     if (wpEl) wpEl.style.backgroundImage = 'none';
     if (previewBox) previewBox.style.backgroundImage = '';
-    if (pathLabel) pathLabel.textContent = 'Seçilmedi';
+    if (pathLabel) pathLabel.textContent = _t('settings.bg_not_selected');
   }
 
   const opSlider = document.getElementById('slider-bg-opacity');
@@ -427,36 +434,42 @@ function renderLibraryNovels() {
     const lastCh = n.last_read_chapter || 1;
     const savedLangs = (n.saved_languages || [])
       .map(l => String(l || '').trim().toLowerCase())
-      .filter(l => l === 'tr' || l === 'en')
+      .filter(l => l && l !== 'orig')
       .map(l => `[${l.toUpperCase()}]`)
       .join(' ');
+    const chLabel = _t('lib.chapters_count', { count: tot });
+    const readLbl = _isEn() ? `Read: ${rd} / ${tot}` : `Okunan: ${rd} / ${tot}`;
+    const pctLbl = _isEn() ? `${pct}%` : `%${pct}`;
+    const readBtnLbl = _t('lib.continue_btn');
+    const chaptersBtnLbl = _t('reader.chapters_btn');
+    const delTitle = _t('detail.delete_novel');
     return `
       <div class="novel-card" data-novel-id="${escapeHtml(n.id)}">
         <div class="nc-cover-wrap">
           ${covHtml}
           ${isListMode ? '' : `
             <div class="nc-badges-top">
-              <span class="nc-ch-pill">${tot} Bölüm</span>
+              <span class="nc-ch-pill">${chLabel}</span>
               <span class="nc-fav-badge">${n.is_favorite ? '❤️' : '📖'}</span>
             </div>
           `}
         </div>
         <div class="nc-body">
           <div class="nc-title">${escapeHtml(n.title)} ${savedLangs ? `<span class="badge-accent" style="font-size:10px;padding:1px 6px;">${savedLangs}</span>` : ''}</div>
-          <div class="nc-author">✍️ ${escapeHtml(n.author || 'Bilinmeyen Yazar')}</div>
+          <div class="nc-author">✍️ ${escapeHtml(n.author || (_isEn() ? 'Unknown Author' : 'Bilinmeyen Yazar'))}</div>
           <div class="nc-progress-box">
             <div class="nc-progress-labels">
-              <span>Okunan: ${rd} / ${tot}</span>
-              <span>%${pct}</span>
+              <span>${readLbl}</span>
+              <span>${pctLbl}</span>
             </div>
             <div class="nc-progress-bar">
               <div class="nc-progress-fill" style="width:${pct}%"></div>
             </div>
           </div>
           <div class="nc-actions">
-            <button class="btn btn-primary btn-sm btn-card-read" data-id="${escapeHtml(n.id)}" data-ch="${lastCh}">📖 Oku</button>
-            <button class="btn btn-secondary btn-sm btn-card-details" data-id="${escapeHtml(n.id)}">📑 Bölümler</button>
-            <button class="btn btn-danger btn-sm btn-card-delete" data-id="${escapeHtml(n.id)}" data-title="${escapeHtml(n.title)}" title="Noveli Kütüphaneden Sil" style="flex:0 0 34px;padding:6px;">🗑️</button>
+            <button class="btn btn-primary btn-sm btn-card-read" data-id="${escapeHtml(n.id)}" data-ch="${lastCh}">${readBtnLbl}</button>
+            <button class="btn btn-secondary btn-sm btn-card-details" data-id="${escapeHtml(n.id)}">${chaptersBtnLbl}</button>
+            <button class="btn btn-danger btn-sm btn-card-delete" data-id="${escapeHtml(n.id)}" data-title="${escapeHtml(n.title)}" title="${escapeHtml(delTitle)}" style="flex:0 0 34px;padding:6px;">🗑️</button>
           </div>
         </div>
       </div>
@@ -1864,12 +1877,13 @@ function updateBottomAndHeaderReadingBars() {
   }
 
   if (headerPill) headerPill.classList.remove('hidden');
-  if (headerText) headerText.textContent = `${cur.novelTitle} • Bölüm ${cur.chapterNum || 1}`;
+  const chWord = _isEn() ? 'Chapter' : 'Bölüm';
+  if (headerText) headerText.textContent = `${cur.novelTitle} • ${chWord} ${cur.chapterNum || 1}`;
   document.getElementById('brb-novel-title').textContent = cur.novelTitle;
-  document.getElementById('brb-chapter-title').textContent = cur.chapterTitle || `Bölüm ${cur.chapterNum || 1}`;
-  document.getElementById('brb-pct-label').textContent = `%${cur.scrollPct || 0}`;
+  document.getElementById('brb-chapter-title').textContent = cur.chapterTitle || `${chWord} ${cur.chapterNum || 1}`;
+  document.getElementById('brb-pct-label').textContent = _isEn() ? `${cur.scrollPct || 0}%` : `%${cur.scrollPct || 0}`;
   document.getElementById('brb-progress-fill').style.width = `${cur.scrollPct || 0}%`;
-  document.getElementById('brb-ch-counter').textContent = `Bölüm ${cur.chapterNum || 1} / ${cur.totalChapters || 1}`;
+  document.getElementById('brb-ch-counter').textContent = `${chWord} ${cur.chapterNum || 1} / ${cur.totalChapters || 1}`;
 
   const npThumb = document.getElementById('np-thumb');
   if (npThumb) {
@@ -1900,12 +1914,15 @@ function updateSidebarContinueCard(overrideNovel = null) {
       : (topNovel.last_read_scroll_pct || 0)
   );
   const displayPct = readPct > 0 ? readPct : scrollPct;
-  const pctLabel = readPct > 0 ? `%${readPct}` : (scrollPct > 0 ? `Okuma %${scrollPct}` : '%0');
+  const chWord = _isEn() ? 'Chapter' : 'Bölüm';
+  const pctLabel = _isEn()
+    ? (readPct > 0 ? `${readPct}%` : (scrollPct > 0 ? `Reading ${scrollPct}%` : '0%'))
+    : (readPct > 0 ? `%${readPct}` : (scrollPct > 0 ? `Okuma %${scrollPct}` : '%0'));
   const titleEl = document.getElementById('scc-novel-title');
   const subEl = document.getElementById('scc-chapter-label');
   const fillEl = document.getElementById('scc-progress-fill');
   if (titleEl) titleEl.textContent = topNovel.title;
-  if (subEl) subEl.textContent = `Bölüm ${ch} / ${tot} • ${pctLabel}`;
+  if (subEl) subEl.textContent = `${chWord} ${ch} / ${tot} • ${pctLabel}`;
   if (fillEl) fillEl.style.width = `${Math.min(100, Math.max(0, displayPct))}%`;
 }
 
@@ -2052,7 +2069,7 @@ async function pollQueue() {
     }
     const toggleBtn = document.getElementById('btn-toggle-queue');
     if (toggleBtn) {
-      toggleBtn.textContent = q.is_running ? '⏸️ Duraklat' : '▶️ Başlat';
+      toggleBtn.textContent = q.is_running ? _t('queue.pause') : _t('queue.resume');
     }
     const activeTab = document.querySelector('.nav-item.active')?.getAttribute('data-tab');
     if (activeTab === 'tab-kuyruk') {
@@ -2071,7 +2088,7 @@ function renderQueueTasks(tasks) {
   const box = document.getElementById('queue-tasks-container');
   if (!box) return;
   if (tasks.length === 0) {
-    box.innerHTML = `<div class="card" style="text-align:center;padding:30px;">Kuyruk şu an boş.</div>`;
+    box.innerHTML = `<div class="card" style="text-align:center;padding:30px;">${escapeHtml(_t('queue.empty'))}</div>`;
     return;
   }
   box.innerHTML = tasks.map(t => {
@@ -2118,15 +2135,16 @@ async function loadBookmarksAndStats() {
     const histBox = document.getElementById('reading-history-container');
     const hist = stats.history || [];
     if (histBox) {
+      const readBadge = _isEn() ? 'Read ➡️' : 'Oku ➡️';
       histBox.innerHTML = hist.length === 0
-        ? `<div style="color:var(--text-muted);font-size:13px;">Henüz okuma geçmişi yok.</div>`
+        ? `<div style="color:var(--text-muted);font-size:13px;">${escapeHtml(_t('bm.empty_hist'))}</div>`
         : hist.map(h => `
           <div class="compact-item" onclick="window.openChapterFromHist('${escapeHtml(h.novel_id)}', '${h.chapter_num}')">
             <div>
               <div style="font-weight:700;font-size:13px;">${escapeHtml(h.novel_title)}</div>
-              <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(h.chapter_title)} • %${h.scroll_pct || 0}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(h.chapter_title)} • ${_isEn() ? `${h.scroll_pct || 0}%` : `%${h.scroll_pct || 0}`}</div>
             </div>
-            <span class="badge-accent">Oku ➡️</span>
+            <span class="badge-accent">${readBadge}</span>
           </div>
         `).join('');
     }
@@ -2135,15 +2153,17 @@ async function loadBookmarksAndStats() {
   const bmBox = document.getElementById('bookmarks-list-container');
   const bms = (bmsRes && bmsRes.bookmarks) || [];
   if (bmBox) {
+    const chWord = _isEn() ? 'Chapter' : 'Bölüm';
+    const delWord = _t('bm.delete');
     bmBox.innerHTML = bms.length === 0
-      ? `<div style="color:var(--text-muted);font-size:13px;">Henüz kayıtlı yer imi yok.</div>`
+      ? `<div style="color:var(--text-muted);font-size:13px;">${escapeHtml(_t('bm.empty_bm'))}</div>`
       : bms.map(b => `
         <div class="compact-item" onclick="window.openChapterFromHist('${escapeHtml(b.novel_id)}', '${b.chapter_num}')">
           <div>
-            <div style="font-weight:700;font-size:13px;">${escapeHtml(b.novel_title)} — Bölüm ${b.chapter_num}</div>
+            <div style="font-weight:700;font-size:13px;">${escapeHtml(b.novel_title)} — ${chWord} ${b.chapter_num}</div>
             <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(b.note || b.chapter_title)}</div>
           </div>
-          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();window.removeBookmarkItem('${b.id}')">Sil</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();window.removeBookmarkItem('${b.id}')">${escapeHtml(delWord)}</button>
         </div>
       `).join('');
   }
@@ -2392,6 +2412,36 @@ function applySettingsToUI(s, options = {}) {
   const cliEffSel = document.getElementById('sel-cli-effort');
   if (cliEffSel) cliEffSel.value = s.cli_effort || '';
   populateCliModelDatalist(s.cached_cli_models || []);
+
+  // İki Bağımsız Dil Ayarı: 1) Arayüz Dili, 2) Çeviri Hedef Dili
+  const uiLangSel = document.getElementById('sel-ui-language');
+  if (uiLangSel) uiLangSel.value = s.language || 'auto';
+  const effLang = s.effective_language || (s.language === 'en' ? 'en' : (s.language === 'tr' ? 'tr' : null));
+  if (window.RevsI18n && effLang && window.RevsI18n.getLang() !== effLang) {
+    window.RevsI18n.setLang(effLang);
+  } else if (window.RevsI18n) {
+    window.RevsI18n.applyTranslations(document);
+  }
+
+  const targetLangVal = String(s.translation_target_lang || 'Türkçe').trim() || 'Türkçe';
+  const targetLangSel = document.getElementById('sel-translation-target-lang');
+  const targetLangCustom = document.getElementById('inp-translation-target-custom');
+  if (targetLangSel) {
+    if (PRESET_TRANSLATION_TARGET_LANGS.includes(targetLangVal)) {
+      targetLangSel.value = targetLangVal;
+      if (targetLangCustom) {
+        targetLangCustom.classList.add('hidden');
+        targetLangCustom.value = '';
+      }
+    } else {
+      targetLangSel.value = '__custom__';
+      if (targetLangCustom) {
+        targetLangCustom.classList.remove('hidden');
+        targetLangCustom.value = targetLangVal;
+      }
+    }
+  }
+
   const lanUrlInp = document.getElementById('inp-lan-server-url');
   if (lanUrlInp && s.lan_server_url) lanUrlInp.value = s.lan_server_url;
 
@@ -2953,6 +3003,66 @@ function bindAllEvents() {
       }
     }
   });
+
+  // Ayarlar > İki Bağımsız Dil Kontrolü (Arayüz Dili & Çeviri Hedef Dili)
+  document.getElementById('sel-ui-language')?.addEventListener('change', async (e) => {
+    const chosen = (e.target.value || 'auto').trim().toLowerCase();
+    state.settings.language = chosen;
+    const res = await callApi('save_settings', { language: chosen });
+    const eff = res?.settings?.effective_language
+      || (chosen === 'en' ? 'en' : (chosen === 'tr' ? 'tr' : (window.RevsI18n ? window.RevsI18n.getLang() : 'tr')));
+    state.settings.effective_language = eff;
+    if (window.RevsI18n) {
+      window.RevsI18n.setLang(eff);
+    }
+    renderLibraryNovels();
+    updateCategoryCounts();
+    updateSidebarContinueCard();
+    updateBottomAndHeaderReadingBars();
+    showToast(_t('toast.ui_lang_changed', { lang: eff === 'en' ? 'English' : 'Türkçe' }));
+  });
+
+  const targetLangSelEl = document.getElementById('sel-translation-target-lang');
+  const targetLangCustomEl = document.getElementById('inp-translation-target-custom');
+  if (targetLangSelEl) {
+    targetLangSelEl.addEventListener('change', async (e) => {
+      const val = (e.target.value || 'Türkçe').trim();
+      if (val === '__custom__') {
+        if (targetLangCustomEl) {
+          targetLangCustomEl.classList.remove('hidden');
+          targetLangCustomEl.focus();
+          const curCustom = targetLangCustomEl.value.trim();
+          if (curCustom) {
+            state.settings.translation_target_lang = curCustom;
+            await callApi('save_settings', { translation_target_lang: curCustom });
+            showToast(_t('toast.target_lang_changed', { lang: curCustom }));
+          }
+        }
+      } else {
+        if (targetLangCustomEl) targetLangCustomEl.classList.add('hidden');
+        state.settings.translation_target_lang = val;
+        await callApi('save_settings', { translation_target_lang: val });
+        showToast(_t('toast.target_lang_changed', { lang: val }));
+      }
+    });
+  }
+  if (targetLangCustomEl) {
+    const saveCustomTarget = async () => {
+      const customVal = (targetLangCustomEl.value || '').trim();
+      if (!customVal) return;
+      state.settings.translation_target_lang = customVal;
+      await callApi('save_settings', { translation_target_lang: customVal });
+      showToast(_t('toast.target_lang_changed', { lang: customVal }));
+    };
+    targetLangCustomEl.addEventListener('change', saveCustomTarget);
+    targetLangCustomEl.addEventListener('blur', saveCustomTarget);
+    targetLangCustomEl.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        saveCustomTarget();
+      }
+    });
+  }
 
   // Ayarlar > Google Gemini AI & Çeviri Modeli Ayarları
   document.getElementById('btn-toggle-apikey-vis')?.addEventListener('click', () => {
@@ -4198,6 +4308,10 @@ async function bootstrapApplication() {
 
   document.documentElement.setAttribute('data-theme', initialTheme);
   window.applyThemeLogos(initialTheme);
+  if (window.RevsI18n) {
+    const initLang = boot?.effective_language || document.documentElement.getAttribute('lang') || window.RevsI18n.getLang();
+    window.RevsI18n.setLang(initLang);
+  }
   bindAllEvents();
 
   if (boot) {
@@ -4603,9 +4717,8 @@ function _updateToolsBloatActionState() {
   if (!btn) return;
   const cnt = toolsState.selectedBloatKeys.size;
   btn.disabled = cnt === 0;
-  btn.textContent = cnt > 0
-    ? `🧹 Seçili Şişkinlikleri Temizle (${cnt})`
-    : '🧹 Seçili Şişkinlikleri Temizle';
+  const lbl = _t('tools.clean_bloat');
+  btn.textContent = cnt > 0 ? `${lbl} (${cnt})` : lbl;
 }
 
 function renderToolsBloatList() {
@@ -4672,9 +4785,8 @@ function renderToolsDupesList() {
   const groups = (toolsState.analysis && toolsState.analysis.duplicate_groups) || [];
   if (btn) {
     btn.disabled = groups.length === 0;
-    btn.textContent = groups.length > 0
-      ? `🧬 Tüm Kopyaları Tek Köke İndirge (${groups.length})`
-      : '🧬 Tüm Kopyaları Tek Köke İndirge';
+    const lbl = _t('tools.dedupe_all');
+    btn.textContent = groups.length > 0 ? `${lbl} (${groups.length})` : lbl;
   }
   if (groups.length === 0) {
     box.innerHTML = '<div class="tools-empty-hint">✅ Kök kopyası bulunamadı.</div>';
@@ -4701,9 +4813,8 @@ function renderToolsConflictsList() {
   const groups = (toolsState.analysis && toolsState.analysis.conflict_groups) || [];
   if (btn) {
     btn.disabled = groups.length === 0;
-    btn.textContent = groups.length > 0
-      ? `⚖️ Çelişkileri Uygula (${groups.length})`
-      : '⚖️ Çelişkileri Uygula';
+    const lbl = _t('tools.apply_conflicts');
+    btn.textContent = groups.length > 0 ? `${lbl} (${groups.length})` : lbl;
   }
   if (groups.length === 0) {
     box.innerHTML = '<div class="tools-empty-hint">✅ Çelişkili kök bulunamadı.</div>';
