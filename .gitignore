@@ -41,6 +41,7 @@ test_suite.py
 e2e_user_test.py
 translation_lab.py
 live_stress_test.py
+live_scraper_test.py
 probe_test.py
 icon_generator.py
 mobile/

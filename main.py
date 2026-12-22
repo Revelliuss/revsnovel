@@ -479,8 +479,15 @@ except ImportError:
 # ==================== KLASÖR VE KONFİGÜRASYON YAPISI ====================
 APP_ID = "revs_novel_studio"
 APP_NAME = "Revs Novel Studio"
-APP_VERSION = "0.9.1"
-APP_TITLE = "Revs Novel Studio v0.9 — Master Edition"
+APP_VERSION = "0.9.2"
+APP_TITLE = "Revs Novel Studio v0.9.2 — Master Edition"
+
+# Modüler 3 katmanlı kazıyıcı motorunu kaydet (AO3, Royal Road, ScribbleHub, WP/Madara, XenForo, Generic v2)
+try:
+    import scrapers as _scrapers_pkg
+    _scrapers_pkg.default_http_client.register_webview_fetcher(_fetch_via_webview_dom)
+except Exception:
+    _scrapers_pkg = None
 
 USER_PROFILE = os.environ.get("USERPROFILE", os.path.expanduser("~"))
 PROGRAM_FILES_ROOT = os.environ.get("ProgramFiles", r"C:\Program Files")
@@ -1748,6 +1755,9 @@ class NovelScraperEngine:
 
         url = raw_inp if raw_inp.startswith(("http://", "https://")) else ("https://" + raw_inp)
 
+        if _scrapers_pkg is not None:
+            return _scrapers_pkg.probe_novel(url)
+
         raw_html, final_url = safe_http_request(url, timeout=25, use_webview_fallback=True)
         if not raw_html or len(raw_html.strip()) < 50:
             return {
@@ -1759,6 +1769,9 @@ class NovelScraperEngine:
 
     @classmethod
     def parse_novel_page_html(cls, raw_html, base_url):
+        if _scrapers_pkg is not None:
+            adapter = _scrapers_pkg.resolve_adapter(base_url, html=raw_html)
+            return adapter.parse_probe_html(raw_html, base_url)
         parsed_u = urllib.parse.urlparse(base_url)
         domain = normalize_host(parsed_u.netloc)
         origin = f"{parsed_u.scheme}://{parsed_u.netloc}"
@@ -2061,12 +2074,49 @@ class NovelScraperEngine:
         }
 
     @classmethod
+    def _finalize_chapter_payload(cls, data):
+        paragraphs = list(data.get("paragraphs") or [])
+        cleaned = []
+        for ln in paragraphs:
+            s = str(ln or "").strip()
+            if not s:
+                continue
+            if any(re.search(j_pat, s) for j_pat in cls.JUNK_LINE_PATTERNS):
+                continue
+            if cleaned and cleaned[-1] == s:
+                continue
+            cleaned.append(s)
+
+        while cleaned and any(re.search(j_pat, cleaned[0]) for j_pat in cls.JUNK_LINE_PATTERNS):
+            cleaned.pop(0)
+        while cleaned and any(re.search(j_pat, cleaned[-1]) for j_pat in cls.JUNK_LINE_PATTERNS):
+            cleaned.pop()
+
+        cleaned = cls.reflow_broken_sentences(cleaned)
+        if not cleaned:
+            cleaned = ["Bu bölümün metin içeriği ayrıştırılamadı veya bölüm boş."]
+
+        data["paragraphs"] = cleaned
+        data["content_html"] = "\n".join(f"<p>{html.escape(p)}</p>" for p in cleaned)
+        wc = sum(len(p.split()) for p in cleaned)
+        data["word_count"] = wc
+        data["reading_time_min"] = max(1, round(wc / 180))
+        lang_info = NovelTranslationEngine.detect_language(" ".join(cleaned[:10]))
+        data["detected_lang"] = lang_info["code"]
+        data["detected_lang_name"] = lang_info["name"]
+        return data
+
+    @classmethod
     def fetch_and_clean_chapter(cls, url, fallback_title="", chapter_num=1):
         url = (url or "").strip()
         if url.startswith("revs://sample"):
             parts = url.replace("revs://sample/", "").strip("/").split("/")
             slug = parts[0] if len(parts) > 0 else "kulleriyle-dogan-hukumdar"
             return cls.get_sample_chapter_content(chapter_num, novel_slug=slug)
+
+        if _scrapers_pkg is not None:
+            data = _scrapers_pkg.fetch_chapter(url, fallback_title=fallback_title, chapter_num=chapter_num)
+            return cls._finalize_chapter_payload(data)
 
         raw_html, final_url = safe_http_request(url, timeout=25, use_webview_fallback=True)
         if not raw_html:
@@ -2077,9 +2127,13 @@ class NovelScraperEngine:
     @classmethod
     def clean_chapter_html(cls, raw_html, source_url="", fallback_title="", chapter_num=1):
         """
-        İç içe <div> etiketlerinde asla erken kesilmeyen, hem BeautifulSoup (varsa)
-        hem de _DeepNovelDOMParser ağaç motorunu kullanan %100 reklamsız metin çıkarıcı.
+        İç içe <div> etiketlerinde asla erken kesilmeyen, modüler 3 katmanlı adaptör
+        ve BeautifulSoup motorunu kullanan %100 reklamsız metin çıkarıcı.
         """
+        if _scrapers_pkg is not None:
+            data = _scrapers_pkg.clean_chapter_html(raw_html, source_url=source_url, fallback_title=fallback_title, chapter_num=chapter_num)
+            return cls._finalize_chapter_payload(data)
+
         dom = _DeepNovelDOMParser()
         try:
             dom.feed(raw_html)
@@ -9094,6 +9148,22 @@ class AppApi:
             chain_count = int(task.get("chain_count") or 0)
             i = 0
 
+            # AO3 gibi tek istekte tüm eseri döndürebilen adaptörler için toplu önbellek (429 riskini sıfırlar)
+            batch_map = None
+            if _scrapers_pkg is not None and len(chapters_to_dl) >= 2:
+                first_u = (chapters_to_dl[0].get("url") or "").strip()
+                if first_u.startswith(("http://", "https://")):
+                    try:
+                        b_adapter = _scrapers_pkg.resolve_adapter(first_u)
+                        if hasattr(b_adapter, "fetch_chapters_batch"):
+                            task["current_chapter_title"] = "Tüm bölümler tek istekte indiriliyor..."
+                            batch_map = b_adapter.fetch_chapters_batch(
+                                chapters_to_dl,
+                                on_status=lambda msg: task.__setitem__("current_chapter_title", msg),
+                            )
+                    except Exception:
+                        batch_map = None
+
             while i < len(chapters_to_dl):
                 if task.get("_cancel"):
                     task["status"] = "İptal Edildi"
@@ -9112,7 +9182,13 @@ class AppApi:
                 task["current_chapter_title"] = f"{c_title} indiriliyor..."
 
                 try:
-                    c_data = NovelScraperEngine.fetch_and_clean_chapter(c_url, fallback_title=c_title, chapter_num=c_num)
+                    c_batch_hit = None
+                    if batch_map:
+                        c_batch_hit = batch_map.get(c_url) or batch_map.get(str(c_num))
+                    if c_batch_hit is not None:
+                        c_data = NovelScraperEngine._finalize_chapter_payload(dict(c_batch_hit))
+                    else:
+                        c_data = NovelScraperEngine.fetch_and_clean_chapter(c_url, fallback_title=c_title, chapter_num=c_num)
                     c_data["downloaded_at"] = time.time()
                     try:
                         fname_num = f"{int(float(c_num)):04d}"
@@ -9209,7 +9285,7 @@ class AppApi:
                     invalidate_library_cache()
                 except Exception as e:
                     task["failed"] += 1
-                    task["current_chapter_title"] = f"Hata ({c_title}): {str(e)[:45]}"
+                    task["current_chapter_title"] = f"Hata ({c_title}): {str(e)[:120]}"
 
                 done_count = task["completed"] + task["failed"]
                 tot = max(1, len(chapters_to_dl))
